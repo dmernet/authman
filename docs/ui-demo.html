@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuthMan OAuth Gateway · 交互原型 v2.0</title>
+<style>
+:root{
+  --primary:#2563eb; --primary-d:#1d4ed8; --primary-l:#dbeafe;
+  --bg:#f1f5f9; --card:#fff; --border:#e2e8f0; --border-l:#eef2f7;
+  --text:#0f172a; --text-2:#334155; --muted:#64748b; --faint:#94a3b8;
+  --sidebar:#0f172a; --sidebar-t:#94a3b8;
+  --green:#16a34a; --green-l:#dcfce7; --red:#dc2626; --red-l:#fee2e2;
+  --amber:#d97706; --amber-l:#fef3c7; --violet:#7c3aed; --violet-l:#ede9fe;
+  --shadow:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.06);
+  --shadow-lg:0 10px 30px rgba(15,23,42,.12);
+  --r:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;font-size:inherit}
+button{cursor:pointer}
+a{color:var(--primary);text-decoration:none;cursor:pointer}
+/* 全局细滚动条（默认 Windows 滚动条过粗） */
+html{scrollbar-width:thin;scrollbar-color:#d3dae4 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#d3dae4;border-radius:99px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:#bcc6d4;background-clip:content-box}
+::-webkit-scrollbar-corner{background:transparent}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+/* 布局 */
+.layout{display:flex;min-height:100vh}
+.sidebar{width:240px;flex:0 0 240px;background:var(--sidebar);color:var(--sidebar-t);display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+.brand{height:64px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid rgba(255,255,255,.08)}
+.brand .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--primary),#60a5fa);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;box-shadow:0 4px 12px rgba(37,99,235,.4)}
+.brand .name{color:#fff;font-weight:700;font-size:15px}
+.brand .ver{font-size:10px;color:#64748b;border:1px solid #334155;border-radius:4px;padding:1px 5px;margin-left:auto}
+.nav{flex:1;min-height:0;overflow-y:auto;padding:12px 10px;scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.24) transparent;overscroll-behavior:contain}
+.nav::-webkit-scrollbar{width:8px}
+.nav::-webkit-scrollbar-track{background:transparent}
+.nav::-webkit-scrollbar-thumb{background:rgba(148,163,184,.22);border-radius:99px;border:2px solid transparent;background-clip:content-box}
+.nav::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.42);background-clip:content-box}
+.nav-group{margin-bottom:12px}
+.nav-title{font-size:11px;letter-spacing:1px;color:#475569;text-transform:uppercase;padding:0 10px;margin-bottom:6px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:11px;padding:8px 11px;border-radius:8px;color:#cbd5e1;font-size:13.5px;cursor:pointer;margin-bottom:1px;transition:.15s;user-select:none}
+.nav-item .ic{width:18px;text-align:center;font-size:14px;opacity:.9}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item.active{background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.35)}
+.side-foot{padding:14px 18px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#475569;line-height:1.6}
+.side-foot b{color:#64748b}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{height:64px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 26px;gap:14px;position:sticky;top:0;z-index:20}
+.crumb{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;min-width:0}
+.crumb b{color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.crumb a:hover{text-decoration:underline}
+.crumb .sep{color:var(--faint)}
+.top-spacer{flex:1}
+.clock{font-size:11.5px;color:var(--muted);background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:6px 10px;line-height:1.35;text-align:right}
+.clock b{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text-2);font-size:12px}
+.clock .k{color:var(--faint)}
+.role-switch{display:flex;align-items:center;gap:8px;background:#f8fafc;border:1px solid var(--border);border-radius:9px;padding:5px 6px 5px 11px;flex:0 0 auto;white-space:nowrap}
+.role-switch label{font-size:12px;color:var(--muted)}
+.role-switch select{border:1px solid var(--border);background:#fff;border-radius:6px;padding:4px 8px;font-size:12.5px;color:var(--text);outline:none;cursor:pointer}
+.who{display:flex;align-items:center;gap:9px;padding-left:4px}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#93c5fd,#2563eb);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.who .nm{font-size:13px;font-weight:600;line-height:1.2}.who .rl{font-size:11px;color:var(--muted)}
+.content{padding:24px 26px 40px;flex:1;max-width:1560px;width:100%}
+
+/* 通用 */
+.page-head{display:flex;align-items:flex-start;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-head h1{font-size:22px;letter-spacing:-.4px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.page-head p{color:var(--muted);font-size:12.5px;margin-top:5px;max-width:900px}
+.page-head .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:#fff;color:var(--text-2);padding:8px 13px;border-radius:8px;font-size:13px;font-weight:500;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#cbd5e1;background:#f8fafc}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}.btn.primary:hover{background:var(--primary-d)}
+.btn.danger{color:var(--red);border-color:#fecaca;background:#fff}.btn.danger:hover{background:var(--red-l)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:6px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--primary)}.btn.ghost:hover{background:var(--primary-l)}
+.btn:disabled{opacity:.4;cursor:not-allowed;background:#f8fafc}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.card-h{padding:15px 20px;border-bottom:1px solid var(--border-l);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card-h h3{font-size:15px;font-weight:650;display:flex;align-items:center;gap:6px}
+.card-h .sub{font-size:12px;color:var(--muted)}.card-h .right{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card-b{padding:20px}.card-b.tight{padding:0}
+.grid{display:grid;gap:14px}.g5{grid-template-columns:repeat(5,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1250px){.g5{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1100px){.g5,.g4,.g3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){.g5,.g4,.g3,.g2{grid-template-columns:1fr}}
+.stat{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:17px 19px;box-shadow:var(--shadow)}
+.stat .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stat .label{font-size:12.5px;color:var(--muted);display:flex;align-items:center}
+.stat .ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:15px;flex:0 0 auto}
+.stat .val{font-size:26px;font-weight:750;margin-top:9px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.stat .foot{font-size:11.5px;color:var(--faint);margin-top:3px}
+.ic-blue{background:var(--primary-l);color:var(--primary)}.ic-green{background:var(--green-l);color:var(--green)}
+.ic-amber{background:var(--amber-l);color:var(--amber)}.ic-red{background:var(--red-l);color:var(--red)}.ic-violet{background:var(--violet-l);color:var(--violet)}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600;line-height:1.7;white-space:nowrap}
+.badge.green{background:var(--green-l);color:var(--green)}.badge.red{background:var(--red-l);color:var(--red)}
+.badge.amber{background:var(--amber-l);color:var(--amber)}.badge.gray{background:#f1f5f9;color:var(--muted)}
+.badge.blue{background:var(--primary-l);color:var(--primary)}.badge.violet{background:var(--violet-l);color:var(--violet)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.outline{background:#fff;border:1px solid var(--border);color:var(--muted);font-weight:500}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:11px 15px;background:#f8fafc;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:12px 15px;border-bottom:1px solid var(--border-l);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:0}tbody tr:hover{background:#fafcff}
+.tablewrap{overflow-x:auto}
+.tablewrap table{min-width:900px}
+th.stick-l,td.stick-l{position:sticky;left:0;background:#fff;z-index:2}
+th.stick-l{background:#f8fafc;z-index:3}
+th.stick-r,td.stick-r{position:sticky;right:0;background:#fff;z-index:2;box-shadow:-8px 0 10px -8px rgba(15,23,42,.18)}
+th.stick-r{background:#f8fafc;z-index:3}
+tbody tr:hover td.stick-l,tbody tr:hover td.stick-r{background:#fafcff}
+th.sortable{cursor:pointer;user-select:none}th.sortable:hover{color:var(--primary)}
+.rowtitle{font-weight:600;color:var(--text)}.subtext{font-size:11.5px;color:var(--muted);margin-top:2px}
+.tb-tools{display:flex;gap:8px;align-items:center;padding:13px 20px;border-bottom:1px solid var(--border-l);flex-wrap:wrap}
+.tb-tools .search{border:1px solid var(--border);border-radius:8px;padding:7px 11px;font-size:13px;outline:none;min-width:200px}
+.tb-tools .search:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
+.tb-tools select{border:1px solid var(--border);border-radius:8px;padding:7px 10px;font-size:13px;outline:none;background:#fff;color:var(--text-2)}
+.tb-tools .spacer{flex:1}.tb-tools .cnt{font-size:12px;color:var(--muted)}
+.cell-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.countdown{font-variant-numeric:tabular-nums;font-weight:600;font-size:12.5px;white-space:nowrap}
+.countdown.ok{color:var(--text-2)}.countdown.warn{color:var(--amber)}.countdown.bad{color:var(--red)}.countdown.unknown{color:var(--faint)}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:0}
+.kv .k,.kv .v{padding:11px 0;border-bottom:1px solid var(--border-l);font-size:13px}
+.kv .k{color:var(--muted)}.kv .v{color:var(--text-2);word-break:break-all}
+.kv>div:nth-last-child(1),.kv>div:nth-last-child(2){border-bottom:0}
+.kv.two{grid-template-columns:140px 1fr 140px 1fr}
+.card>.kv{margin:0}
+.card>.kv .k,.card>.kv .v{padding:12px 20px}
+.card>.kv.two .k,.card>.kv.two .v{padding:11px 14px}
+.modal-b>.kv .k,.modal-b>.kv .v{padding:9px 0}
+.secret{display:inline-flex;align-items:center;gap:8px}.secret .masked{font-family:ui-monospace,monospace;background:#f1f5f9;padding:3px 9px;border-radius:6px;color:var(--muted);font-size:12px}
+.eye{cursor:pointer;color:var(--primary);font-size:12px;user-select:none}
+.notice{display:flex;gap:10px;align-items:flex-start;background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:11px 14px;border-radius:10px;font-size:12.5px;margin-bottom:16px;line-height:1.65}
+.notice .i{font-size:14px;line-height:1.4}
+.notice.info{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+.notice.ok{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+.notice.danger{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+.empty{padding:42px 20px;text-align:center;color:var(--muted);font-size:13px}.empty .big{font-size:32px;opacity:.35;margin-bottom:8px}
+.toolbar-hint{font-size:12px;color:var(--muted);background:#f8fafc;border:1px dashed var(--border);border-radius:8px;padding:9px 13px;margin-bottom:14px;line-height:1.65}
+.tag{display:inline-block;font-size:11px;color:var(--muted);background:#f1f5f9;border-radius:5px;padding:1px 7px;margin:2px 4px 2px 0}
+.linkbox{display:flex;align-items:center;gap:8px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-family:ui-monospace,monospace;font-size:11.5px;color:var(--text-2)}
+.linkbox .txt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scope-bar{display:flex;align-items:center;gap:9px;background:var(--violet-l);border:1px solid #ddd6fe;color:#5b21b6;border-radius:10px;padding:10px 14px;font-size:12.5px;margin-bottom:16px}.scope-bar .ic{font-size:15px}
+
+/* Token 卡片 */
+.token-box{border:1px solid var(--border);border-radius:10px;padding:15px 17px;margin-bottom:12px;background:#fff}
+.token-box .tb-h{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.token-box .tb-h .tt{font-weight:700;font-size:14px}.token-box .tb-h .tb-act{margin-left:auto;display:flex;gap:6px}
+.token-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+@media(max-width:900px){.token-grid{grid-template-columns:repeat(2,1fr)}}
+.token-cell{background:#f8fafc;border-radius:8px;padding:10px 12px}
+.token-cell .lbl{font-size:11px;color:var(--muted);margin-bottom:4px;display:flex;align-items:center}
+.token-cell .v{font-size:13.5px;font-weight:650}
+
+/* 日志 / 表单 / 代码 */
+.log-raw{background:#0f172a;color:#e2e8f0;border-radius:9px;padding:15px;font-family:ui-monospace,monospace;font-size:12px;line-height:1.7;overflow:auto;max-height:52vh;white-space:pre-wrap;word-break:break-all}
+.codeblock{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px 16px;font-family:ui-monospace,monospace;font-size:12px;line-height:1.7;overflow:auto;white-space:pre;position:relative}
+.codeblock .cp{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.14);border:0;color:#e2e8f0;border-radius:6px;padding:3px 8px;font-size:11px}
+.codeblock .cp:hover{background:rgba(255,255,255,.24)}
+.diff{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:720px){.diff{grid-template-columns:1fr}}
+.diff .box{background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 12px;font-size:12px;font-family:ui-monospace,monospace;white-space:pre-wrap;word-break:break-all;line-height:1.7}
+.diff .box.after{background:#f0fdf4;border-color:#bbf7d0}
+.diff .box .lb{display:block;font-family:inherit;font-weight:600;font-size:11px;margin-bottom:6px;color:var(--muted);letter-spacing:.4px}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0 14px}
+.field{margin-bottom:13px}.field label{display:block;font-size:12.5px;font-weight:600;color:var(--text-2);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:13px;outline:none;background:#fff;color:var(--text)}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
+.field textarea{resize:vertical;min-height:74px}
+.field .hint{font-size:11px;color:var(--faint);margin-top:4px;line-height:1.5}
+.field.err input,.field.err select{border-color:var(--red);box-shadow:0 0 0 3px var(--red-l)}
+.field .errmsg{font-size:11.5px;color:var(--red);margin-top:4px;display:none}
+.field.err .errmsg{display:block}
+.field.full{grid-column:1/-1}
+
+/* API 测试器 / 接口 */
+.api-bar{display:flex;gap:8px;align-items:center}
+.api-bar select{border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-weight:700;color:var(--primary);background:#fff;outline:none}
+.api-bar input{flex:1;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:ui-monospace,monospace;font-size:12.5px;outline:none}
+.api-bar input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-l)}
+.api-bar .send{background:var(--primary);color:#fff;border:0;border-radius:8px;padding:10px 20px;font-weight:650}
+.kv-editor .kv-row{display:flex;gap:8px;margin-bottom:8px}
+.kv-editor .kv-row input{border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:12.5px;outline:none}
+.kv-editor .kv-row input:first-child{flex:0 0 180px;font-family:ui-monospace,monospace}
+.kv-editor .kv-row input:nth-child(2){flex:1;font-family:ui-monospace,monospace}
+.kv-editor .kv-row button{border:1px solid var(--border);background:#fff;border-radius:7px;width:34px;color:var(--muted)}
+.resp-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.resp-head .status{padding:3px 10px;border-radius:6px;font-weight:700;font-size:12px}
+.resp-head .status.ok{background:var(--green-l);color:var(--green)}
+.resp-head .status.bad{background:var(--red-l);color:var(--red)}
+.resp-head .meta{font-size:12px;color:var(--muted)}
+.endpoint{display:flex;align-items:center;gap:12px;border:1px solid var(--border);border-radius:10px;padding:13px 15px;margin-bottom:9px;background:#fff;flex-wrap:wrap}
+.endpoint .m{font-family:ui-monospace,monospace;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;min-width:52px;text-align:center}
+.endpoint .m.get{background:var(--green-l);color:var(--green)}.endpoint .m.post{background:var(--primary-l);color:var(--primary)}
+.endpoint .info{flex:1;min-width:220px}.endpoint .info .n{font-weight:650}.endpoint .info .p{font-family:ui-monospace,monospace;font-size:12px;color:var(--muted);margin-top:2px;word-break:break-all}
+.endpoint .auth-tag{font-size:11px;color:var(--muted);background:#f1f5f9;padding:2px 8px;border-radius:5px;white-space:nowrap}
+
+/* 登录 / 结果页 */
+.login-wrap{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 55%,#2563eb 100%);padding:20px}
+.login-box{width:404px;max-width:100%;background:#fff;border-radius:18px;box-shadow:var(--shadow-lg);overflow:hidden}
+.login-top{padding:32px 32px 22px;text-align:center}
+.login-top .logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,var(--primary),#60a5fa);display:grid;place-items:center;color:#fff;font-size:24px;font-weight:800;margin:0 auto 14px;box-shadow:0 8px 20px rgba(37,99,235,.35)}
+.login-top h1{font-size:21px}.login-top p{color:var(--muted);font-size:12.5px;margin-top:5px}
+.login-form{padding:0 32px 30px}.login-form .btn{width:100%;justify-content:center;padding:11px;margin-top:6px;font-size:14px}
+.login-tip{margin-top:16px;background:#f8fafc;border:1px solid var(--border);border-radius:9px;padding:11px 13px;font-size:12px;color:var(--muted)}
+.login-tip b{color:var(--text-2)}
+.quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.quick button{border:1px solid var(--border);background:#fff;border-radius:6px;padding:4px 9px;font-size:11.5px;color:var(--text-2)}
+.quick button:hover{border-color:var(--primary);color:var(--primary)}
+.authpage{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#0f172a,#1e3a8a 60%,#2563eb);padding:18px}
+.authcard{width:430px;max-width:100%;background:#fff;border-radius:18px;padding:32px 26px;text-align:center;box-shadow:var(--shadow-lg)}
+.authcard .big{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;margin:0 auto 15px}
+.authcard .big.ok{background:var(--green-l);color:var(--green)}.authcard .big.no{background:var(--red-l);color:var(--red)}
+.authcard h1{font-size:19px;margin-bottom:7px}
+.authcard p{color:var(--muted);font-size:12.5px;line-height:1.75}
+.authcard .rows{margin:16px 0;text-align:left;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:2px 14px}
+.authcard .rows .r{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border-l);font-size:12.5px}
+.authcard .rows .r:last-child{border-bottom:0}.authcard .rows .r span:first-child{color:var(--muted)}
+.authcard .acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.authcard .acts .btn{justify-content:center;padding:10px}
+.authcard .foot{margin-top:14px;font-size:11px;color:var(--faint);line-height:1.6}
+
+/* 弹窗 / Toast */
+.mask{position:fixed;inset:0;background:rgba(15,23,42,.5);display:grid;place-items:center;z-index:100;padding:20px;backdrop-filter:blur(2px)}
+.modal{width:580px;max-width:100%;max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:14px;box-shadow:var(--shadow-lg);overflow:hidden;animation:pop .18s ease-out}
+.modal.wide{width:820px}
+@keyframes pop{from{transform:translateY(8px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.modal-h{padding:17px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.modal-h h3{font-size:16px}.modal-h .x{margin-left:auto;border:0;background:transparent;font-size:20px;color:var(--muted);cursor:pointer;line-height:1}
+.modal-b{padding:20px 22px;overflow:auto}
+.modal-f{padding:13px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;background:#f8fafc}
+#toast-wrap{position:fixed;top:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:10px}
+.toast{background:#0f172a;color:#fff;padding:11px 15px;border-radius:10px;box-shadow:var(--shadow-lg);font-size:13px;display:flex;align-items:flex-start;gap:9px;animation:slide .22s ease-out;max-width:380px;line-height:1.6}
+.toast .ti{font-size:14px;line-height:1.4}
+.toast.ok{background:#052e16;border:1px solid #166534}
+.toast.warn{background:#451a03;border:1px solid #92400e}
+.toast.err{background:#450a0a;border:1px solid #991b1b}
+@keyframes slide{from{transform:translateX(20px);opacity:0}to{transform:none;opacity:1}}
+
+/* v2.0 原型组件 */
+.help{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#e2e8f0;color:var(--muted);font-size:9px;font-weight:700;cursor:help;position:relative;margin-left:4px;flex:0 0 auto}
+.help:hover{background:var(--primary-l);color:var(--primary)}
+.help:hover::after{content:attr(data-tip);position:absolute;left:50%;transform:translateX(-50%);bottom:150%;width:262px;background:#0f172a;color:#e2e8f0;font-size:11.5px;font-weight:400;line-height:1.65;padding:9px 11px;border-radius:8px;z-index:60;white-space:pre-line;text-align:left;box-shadow:var(--shadow-lg)}
+.help.right:hover::after{left:auto;right:0;transform:none}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:9px 14px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;font-weight:600;cursor:pointer;user-select:none}
+.tab:hover{color:var(--text-2)}.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.switch{width:38px;height:21px;border-radius:20px;background:#cbd5e1;position:relative;cursor:pointer;transition:.2s;flex:0 0 auto;border:0}
+.switch.on{background:var(--green)}
+.switch::after{content:'';position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.switch.on::after{left:19px}
+.pager{display:flex;align-items:center;gap:6px;padding:11px 18px;border-top:1px solid var(--border-l);font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.pager .spacer{flex:1}
+.pager button{border:1px solid var(--border);background:#fff;border-radius:6px;min-width:30px;height:28px;font-size:12.5px;color:var(--text-2);padding:0 8px}
+.pager button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.pager button:disabled{opacity:.35;cursor:not-allowed;background:#f8fafc}
+.pager select{border:1px solid var(--border);border-radius:6px;padding:3px 5px;font-size:12px;background:#fff;color:var(--text-2)}
+.grouprow td{background:#f8fafc;border-bottom:1px solid var(--border);padding:9px 15px}
+.grouprow .gt{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px;color:var(--text-2);cursor:pointer}
+.grouprow .cv{color:var(--muted);font-weight:400;font-size:11.5px}
+.segbar{display:flex;height:9px;border-radius:6px;overflow:hidden;background:#f1f5f9;margin:10px 0 8px}
+.segbar i{display:block;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:11px;background:#f1f5f9;color:var(--text-2);border-radius:5px;padding:2px 7px;font-family:ui-monospace,monospace}
+.chip.mcp{background:var(--violet-l);color:#5b21b6}
+.chip.on{background:var(--green-l);color:var(--green)}
+.checks .ck{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:12.5px;color:var(--text-2)}
+.checks .ck .st{font-weight:700;flex:0 0 14px}
+.checks .ck .ok{color:var(--green)}.checks .ck .no{color:var(--red)}
+.checks .ck .fn{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--muted)}
+.footer{margin-top:24px;padding-top:14px;border-top:1px solid var(--border);color:var(--faint);font-size:11.5px;display:flex;gap:6px 16px;flex-wrap:wrap;line-height:1.7}
+.footer b{color:var(--muted);font-weight:600}
+.checkline{display:flex;align-items:flex-start;gap:9px;padding:7px 0;font-size:12.5px;color:var(--text-2)}
+.checkline input{margin-top:3px;flex:0 0 auto;width:15px;height:15px;accent-color:var(--primary)}
+.section-t{font-size:12px;font-weight:700;color:var(--text-2);letter-spacing:.3px;margin:4px 0 10px;padding-bottom:6px;border-bottom:1px dashed var(--border)}
+.mini{font-size:11.5px;color:var(--muted);line-height:1.7}
+.bars{display:flex;flex-direction:column;gap:9px}
+.bar{display:grid;grid-template-columns:120px 1fr 52px;gap:10px;align-items:center;font-size:12px;color:var(--text-2)}
+.bar .track{height:8px;background:#f1f5f9;border-radius:5px;overflow:hidden}
+.bar .track i{display:block;height:100%;border-radius:5px;background:var(--primary)}
+@media(max-width:1180px){.clock{display:none}}
+@media(max-width:1000px){.who .rl{display:none}}
+@media(max-width:760px){.content{padding:16px}.topbar{padding:0 14px;gap:8px}.clock{display:none}.who .rl{display:none}.sidebar{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast-wrap"></div>
+<div id="modal-root"></div>
+<script>
+/* ============================================================
+   AuthMan OAuth Gateway · 后台交互原型 v2.0
+   对齐 docs/06-需求规格-261211.md v2.0（目标模型）
+   层级：Integration（平台）→ Application（开发者应用）→ Connection（授权连接）
+   全部数据为 mock；写操作仅弹提示，不落库。
+   ============================================================ */
+const H=3600e3, D=24*H, MIN=60e3;
+const SKEW=41000;                    /* 模拟服务端比浏览器快 41 秒（FR-18 offset 校正） */
+let skewAnchor=Date.now();
+const serverNow=()=>Date.now()+SKEW;
+const AUTH_HOST='https://auth.example.com';
+const NOW=Date.now();
+
+/* ---------------- Integration / 平台（FR-23） ---------------- */
+const PLATFORMS=[
+  {key:'baidu',display:'百度营销',enabled:true,ahead:2,stdOAuth:true,icon:'百',color:'blue'},
+  {key:'xiaohongshu',display:'小红书',enabled:true,ahead:2,stdOAuth:true,icon:'小',color:'red'},
+  {key:'juliang',display:'巨量引擎',enabled:true,ahead:2,stdOAuth:true,icon:'巨',color:'violet'},
+  {key:'qihoo',display:'360',enabled:false,ahead:24,stdOAuth:false,icon:'360',color:'amber'}
+];
+const PMAP=Object.fromEntries(PLATFORMS.map(p=>[p.key,p]));
+const pname=k=>PMAP[k]?PMAP[k].display:k;
+const pcolor=k=>PMAP[k]?PMAP[k].color:'gray';
+
+/* ---------------- 开发者账号（FR-02，两类 apiKey 之一：平台凭据） ---------------- */
+const DEVS=[
+  {id:'d1',platform:'baidu',name:'百度营销 · 数据主体',apiKey:'bd_api_****41c7',apiKeyFull:'bd_api_7c41a9e042d8bb31',secret:'sk-****abcd',secretFull:'sk-bd-9f2a41c7e5d3a8b6',note:'主账号，2026-03 申请',created:'2026-03-11'},
+  {id:'d2',platform:'xiaohongshu',name:'小红书 · 品牌合作',apiKey:'xhs_api_****8f20',apiKeyFull:'xhs_api_55f0be91c7a24d08',secret:'sk-****wxyz',secretFull:'sk-xhs-4b71ce90d2f8a356',note:'品牌客户共享账号',created:'2026-05-02'},
+  {id:'d3',platform:'juliang',name:'巨量 · 效果广告',apiKey:'jl_api_****77de',apiKeyFull:'jl_api_3ad7c19b44e8f05a',secret:'sk-****q1w2',secretFull:'sk-jl-77de2a41b9c6f3d8',note:'—',created:'2026-02-18'},
+  {id:'d4',platform:'qihoo',name:'360 · 搜索推广',apiKey:'360_api_****22ab',apiKeyFull:'360_api_9e22ab47c105df68',secret:'sk-****t5y6',secretFull:'sk-360-t5y6e8c2a41b7d09',note:'非标准 OAuth，换取 token 走账号密码',created:'2026-06-09'}
+];
+const DMAP=Object.fromEntries(DEVS.map(d=>[d.id,d]));
+
+/* ---------------- 应用（FR-03，一条授权链接对应一个应用） ---------------- */
+const APPS=[
+  {id:'a1',platform:'baidu',devId:'d1',name:'数据聚合应用',appId:'4960345965958561794',secret:'sk-****abcd',secretFull:'sk-bd-9f2a41c7e5d3a8b6',prev:null,rotatedAt:'2026-10-02',redirectUri:AUTH_HOST+'/auth/baidu',scope:'1007690',status:'启用'},
+  {id:'a2',platform:'baidu',devId:'d1',name:'报表应用',appId:'baidu_app_7741',secret:'sk-****e5f1',secretFull:'sk-bd-e5f1c3a90b7d2468',prev:null,rotatedAt:'2026-09-14',redirectUri:AUTH_HOST+'/auth/baidu',scope:'1007690',status:'启用'},
+  {id:'a3',platform:'xiaohongshu',devId:'d2',name:'品牌投放应用',appId:'xhs_app_88213',secret:'sk-****wxyz',secretFull:'sk-xhs-c0de77aa11b3f942',prev:null,rotatedAt:'2026-08-30',redirectUri:AUTH_HOST+'/auth/xiaohongshu',scope:'ad',status:'启用'},
+  {id:'a4',platform:'juliang',devId:'d3',name:'效果广告应用',appId:'jl_app_190023',secret:'sk-****q1w2',secretFull:'sk-jl-77de2a41b9c6f3d8',prev:'sk-****q1w1',rotatedAt:'2026-12-05',redirectUri:AUTH_HOST+'/auth/juliang',scope:'advertiser',status:'启用'},
+  {id:'a5',platform:'juliang',devId:'d3',name:'数据回传应用',appId:'jl_app_190024',secret:'sk-****e3r4',secretFull:'sk-jl-e3r4b18c07f5a296',prev:null,rotatedAt:'2026-07-21',redirectUri:AUTH_HOST+'/auth/juliang',scope:'advertiser',status:'停用'},
+  {id:'a6',platform:'qihoo',devId:'d4',name:'搜索推广应用',appId:'360_app_55210',secret:'sk-****t5y6',secretFull:'sk-360-t5y6e8c2a41b7d09',prev:null,rotatedAt:'2026-06-09',redirectUri:AUTH_HOST+'/auth/qihoo',scope:'basic',status:'启用'}
+];
+const AMAP=Object.fromEntries(APPS.map(a=>[a.id,a]));
+
+/* ---------------- 连接（每条记录代表广告账户向 Application 授权后形成的 Connection；负责关系多对多） ---------------- */
+const ACCOUNTS=[
+  {id:'c1',appId:'a1',userId:'189****3421',userName:'百度 · 主推广号',owners:['陈运营'],access:'ak-bd-****9f2a',accessFull:'ak-bd-8f2a91c47e5d3b60',accessExpireAt:NOW+2.6*D,refresh:'rf-bd-****1c7e',refreshFull:'rf-bd-1c7e40b83a95d216',refreshExpireAt:NOW+18*D},
+  {id:'c2',appId:'a1',userId:'189****8890',userName:'百度 · 备用号',owners:['赵运营'],access:'ak-bd-****3d81',accessFull:'ak-bd-3d81f07a2e9c5b44',accessExpireAt:NOW+48*MIN,refresh:'rf-bd-****7b20',refreshFull:'rf-bd-7b20d4e1a0839f57',refreshExpireAt:NOW+9*D},
+  {id:'c3',appId:'a2',userId:'189****5512',userName:'百度 · 报表专用号',owners:['陈运营','赵运营'],access:'ak-bd-****77c3',accessFull:'ak-bd-77c3e21b88f0a4d9',accessExpireAt:NOW+6.2*D,refresh:'rf-bd-****2e94',refreshFull:'rf-bd-2e94a70c15b3d862',refreshExpireAt:NOW+20*D},
+  {id:'c4',appId:'a3',userId:'xhs***chen',userName:'小红书 · 品牌主号',owners:['陈运营'],access:'ak-xh-****77aa',accessFull:'ak-xh-77aa90b1c4e7d235',accessExpireAt:NOW+5.1*D,refresh:'rf-xh-****be10',refreshFull:'rf-xh-be105c8a32f7d901',refreshExpireAt:NOW+25*D},
+  {id:'c5',appId:'a4',userId:'ocean***01',userName:'巨量 · 效果账户01',owners:['陈运营'],access:'ak-jl-****5c90',accessFull:'ak-jl-5c90d2a17b3e8f64',accessExpireAt:NOW-1.5*H,refresh:'rf-jl-****02ff',refreshFull:'rf-jl-02ff8b41c95a7e20',refreshExpireAt:NOW-30*MIN},
+  {id:'c6',appId:'a4',userId:'ocean***02',userName:'巨量 · 效果账户02',owners:['赵运营'],access:'ak-jl-****8e14',accessFull:'ak-jl-8e14c60b29a7d3f1',accessExpireAt:NOW+90*MIN,refresh:'rf-jl-****6a33',refreshFull:'rf-jl-6a33e0d41b8c25a7',refreshExpireAt:NOW+12*D},
+  {id:'c7',appId:'a5',userId:'ocean***03',userName:'巨量 · 新增测试号',owners:['陈运营'],access:null,accessFull:null,accessExpireAt:null,refresh:null,refreshFull:null,refreshExpireAt:null},
+  {id:'c8',appId:'a6',userId:'360***ad',userName:'360 · 搜索号',owners:['赵运营'],access:'ak-360-****ab12',accessFull:'ak-360-ab12f40c87d3e596',accessExpireAt:NOW+3.2*D,refresh:'rf-360-****cd34',refreshFull:'rf-360-cd34b990a2e15f78',refreshExpireAt:NOW+20*D,pwd:'••••••（MD5 后 AES 加密入库）'},
+  {id:'c9',appId:'a1',userId:'189****2233',userName:'百度 · 品牌号',owners:['赵运营'],access:'ak-bd-****b610',accessFull:'ak-bd-b610d94e7a2c0f83',accessExpireAt:NOW+11*H,refresh:'rf-bd-****6d14',refreshFull:'rf-bd-6d14e8a0c25b79f3',refreshExpireAt:NOW+7*D},
+  {id:'c10',appId:'a3',userId:'xhs***daren',userName:'小红书 · 达人号',owners:['赵运营'],access:'ak-xh-****30df',accessFull:'ak-xh-30dfa71b5c9e2046',accessExpireAt:NOW+25*D,refresh:'rf-xh-****9a52',refreshFull:'rf-xh-9a52c07e1b4d8a36',refreshExpireAt:NOW+45*D}
+];
+const CMAP=Object.fromEntries(ACCOUNTS.map(a=>[a.id,a]));
+
+/* 状态由到期时间实时推导（不硬编码，FR-06 / 24.6） */
+function accStatus(a){
+  if(!a.accessExpireAt) return '未授权';
+  const now=serverNow();
+  if(a.refreshExpireAt&&a.refreshExpireAt<=now) return '需重新授权';
+  if(a.accessExpireAt<=now) return '已过期';
+  const ahead=(PMAP[AMAP[a.appId].platform].ahead||2)*H;
+  if(a.accessExpireAt-now<=ahead) return '临期';
+  return '正常';
+}
+function accApi(a){return AMAP[a.appId];}
+function accPlatform(a){return PMAP[accApi(a).platform];}
+
+/* ---------------- 授权链接模板（FR-04，配置驱动） ---------------- */
+const TEMPLATES=[
+  {id:'t1',platform:'baidu',authUrl:'https://u.baidu.com/oauth/page/index',method:'GET',encode:'urlencode',status:'启用',
+   params:[{n:'platformId',src:'fixed',v:'4960345965958561794',req:false},{n:'appId',src:'application.appId',req:true},{n:'scope',src:'application.scope',v:'1007690',req:false},{n:'state',src:'runtime.state',req:true},{n:'callback',src:'application.redirectUri',req:true}]},
+  {id:'t2',platform:'xiaohongshu',authUrl:'https://ad.xiaohongshu.com/aurora/oauth2/authorize',method:'GET',encode:'urlencode',status:'启用',
+   params:[{n:'client_id',src:'application.appId',req:true},{n:'redirect_uri',src:'application.redirectUri',req:true},{n:'response_type',src:'fixed',v:'code',req:false},{n:'state',src:'runtime.state',req:true}]},
+  {id:'t3',platform:'juliang',authUrl:'https://open.juliang.com/audit/oauth.html',method:'GET',encode:'urlencode',status:'启用',
+   params:[{n:'app_id',src:'application.appId',req:true},{n:'state',src:'runtime.state',req:true},{n:'scope',src:'fixed',v:'advertiser',req:false},{n:'redirect_uri',src:'application.redirectUri',req:true}]},
+  {id:'t4',platform:'qihoo',authUrl:'https://openapi.360.cn/oauth2/authorize',method:'GET',encode:'urlencode',status:'启用',
+   params:[{n:'response_type',src:'fixed',v:'code',req:false},{n:'client_id',src:'application.appId',req:true},{n:'redirect_uri',src:'application.redirectUri',req:true},{n:'scope',src:'fixed',v:'basic',req:false},{n:'state',src:'runtime.state',req:true}]}
+];
+
+/* ---------------- 刷新日志（FR-08） ---------------- */
+const LOGS=[
+  {id:'l1',time:NOW-8*MIN,accId:'c5',trigger:'定时',result:'失败',reason:'refresh token 已失效（invalid_grant）',skip:null,operator:'系统',dur:812,trace:'tr_8f3a91c2',
+   raw:{level:'ERROR',logger:'authman.scheduler',event:'refresh_token',connection_id:'c5',http_status:400,error_code:'platform_invalid_grant',duration_ms:812,trace_id:'tr_8f3a91c2'}},
+  {id:'l2',time:NOW-36*MIN,accId:'c1',trigger:'定时',result:'成功',reason:'—',skip:null,operator:'系统',dur:356,trace:'tr_2c77b0e4',
+   raw:{level:'INFO',logger:'authman.scheduler',event:'refresh_token',connection_id:'c1',http_status:200,new_access_expire_at:'+2d',duration_ms:356,trace_id:'tr_2c77b0e4'}},
+  {id:'l3',time:NOW-41*MIN,accId:'c7',trigger:'定时',result:'跳过',reason:'所属应用已停用',skip:'app_disabled',operator:'系统',dur:11,trace:'tr_5be104aa',
+   raw:{level:'WARN',logger:'authman.scheduler',event:'refresh_token',connection_id:'c7',skip_reason:'app_disabled',duration_ms:11,trace_id:'tr_5be104aa'}},
+  {id:'l4',time:NOW-2*H,accId:'c2',trigger:'手动',result:'成功',reason:'—',skip:null,operator:'陈运营',dur:401,trace:'tr_a913ce70',
+   raw:{level:'INFO',logger:'authman.tokens',event:'manual_refresh',connection_id:'c2',operator:'陈运营',http_status:200,duration_ms:401,trace_id:'tr_a913ce70'}},
+  {id:'l5',time:NOW-3*H,accId:'c5',trigger:'定时',result:'失败',reason:'平台返回 400 invalid_grant',skip:null,operator:'系统',dur:640,trace:'tr_77c0d2b8',
+   raw:{level:'ERROR',logger:'authman.scheduler',event:'refresh_token',connection_id:'c5',http_status:400,error_code:'platform_invalid_grant',duration_ms:640,trace_id:'tr_77c0d2b8'}},
+  {id:'l6',time:NOW-4*H,accId:'c6',trigger:'定时',result:'跳过',reason:'连接刷新锁被占用（另有刷新进行中）',skip:'locked',operator:'系统',dur:6,trace:'tr_c1e45f93',
+   raw:{level:'INFO',logger:'authman.scheduler',event:'refresh_token',connection_id:'c6',skip_reason:'locked',duration_ms:6,trace_id:'tr_c1e45f93'}},
+  {id:'l7',time:NOW-5*H,accId:'c4',trigger:'API',result:'成功',reason:'—',skip:null,operator:'api_key:官网数据聚合服务',dur:298,trace:'tr_2ff8ab41',
+   raw:{level:'INFO',logger:'authman.api',event:'refresh',connection_id:'c4',actor:'api_key:k1',http_status:200,duration_ms:298,trace_id:'tr_2ff8ab41'}},
+  {id:'l8',time:NOW-8*H,accId:'c9',trigger:'手动',result:'成功',reason:'—',skip:null,operator:'李管理',dur:377,trace:'tr_9b0c7712',
+   raw:{level:'INFO',logger:'authman.tokens',event:'manual_refresh',connection_id:'c9',operator:'李管理',http_status:200,duration_ms:377,trace_id:'tr_9b0c7712'}},
+  {id:'l9',time:NOW-11*H,accId:'c1',trigger:'MCP',result:'成功',reason:'—',skip:null,operator:'mcp:运营·陈（MCP）',dur:333,trace:'tr_41d9c0fe',
+   raw:{level:'INFO',logger:'authman.mcp',event:'authman_refresh_connection',connection_id:'c1',tool:'authman_refresh_connection',on_behalf_of:'陈运营',duration_ms:333,trace_id:'tr_41d9c0fe'}},
+  {id:'l10',time:NOW-1*D,accId:'c7',trigger:'定时',result:'跳过',reason:'没有 refresh_token，需先完成授权',skip:'no_refresh_token',operator:'系统',dur:9,trace:'tr_0a8e5d31',
+   raw:{level:'WARN',logger:'authman.scheduler',event:'refresh_token',connection_id:'c7',skip_reason:'no_refresh_token',duration_ms:9,trace_id:'tr_0a8e5d31'}},
+  {id:'l11',time:NOW-1.2*D,accId:'c8',trigger:'定时',result:'跳过',reason:'平台已停用，跳过自动刷新',skip:'app_disabled',operator:'系统',dur:8,trace:'tr_b70f24c9',
+   raw:{level:'WARN',logger:'authman.scheduler',event:'refresh_token',connection_id:'c8',skip_reason:'platform_disabled',duration_ms:8,trace_id:'tr_b70f24c9'}},
+  {id:'l12',time:NOW-2*D,accId:'c3',trigger:'定时',result:'成功',reason:'—',skip:null,operator:'系统',dur:312,trace:'tr_6c4a08be',
+   raw:{level:'INFO',logger:'authman.scheduler',event:'refresh_token',connection_id:'c3',http_status:200,duration_ms:312,trace_id:'tr_6c4a08be'}}
+];
+const LMAP=Object.fromEntries(LOGS.map(l=>[l.id,l]));
+const SKIP_LABEL={locked:'并发锁',app_disabled:'应用/平台停用',no_refresh_token:'无 refresh_token',needs_reauth:'需重新授权',backoff:'退避中'};
+
+/* ---------------- 审计日志（FR-19） ---------------- */
+const AUDITS=[
+  {id:'g1',time:NOW-6*MIN,actorType:'mcp',actor:'Key · 运营·陈（MCP）',onBehalf:'陈运营',ip:'10.12.4.31',ua:'WorkBuddy/1.4.2',action:'mcp.get_token',resType:'connection',resId:'c5',resName:'巨量 · 效果账户01',result:'拒绝',code:'token_exposure_disabled',trace:'tr_m01a9f3',sess:'sess_9f3a21c8',client:'WorkBuddy 1.4.2',tool:'authman_get_token',digest:'connection_id=c5; purpose=查失效原因; sha256:4a91c07e',
+   before:null,after:null,note:'服务端未开启 token 暴露开关，未返回任何 token'},
+  {id:'g2',time:NOW-22*MIN,actorType:'user',actor:'王超管',onBehalf:null,ip:'192.168.3.24',ua:'Chrome/131 · macOS',action:'secret.reveal',resType:'developer_account',resId:'d1',resName:'百度营销 · 数据主体',result:'成功',trace:'tr_a71b3e04',
+   before:{secret:'sk-****abcd'},after:{secret:'sk-****abcd','显示原因':'核对平台后台配置一致'},note:'展示动作本身即鉴权敏感操作，已记审计'},
+  {id:'g3',time:NOW-1.1*H,actorType:'user',actor:'李管理',onBehalf:null,ip:'192.168.3.51',ua:'Chrome/131 · Windows',action:'application.update',resType:'application',resId:'a4',resName:'效果广告应用',result:'成功',trace:'tr_c3d80b17',
+   before:{redirect_uri:AUTH_HOST+'/auth/juliang',scope:'advertiser'},after:{redirect_uri:AUTH_HOST+'/auth/juliang',scope:'advertiser,report'},note:null},
+  {id:'g4',time:NOW-2.4*H,actorType:'user',actor:'李管理',onBehalf:null,ip:'192.168.3.51',ua:'Chrome/131 · Windows',action:'api_key.create',resType:'api_key',resId:'k3',resName:'运营·陈（MCP）',result:'成功',trace:'tr_e9910ac2',
+   before:null,after:{scope:'platform:*,mcp:read,mcp:refresh',bound_user:'陈运营',mcp_enabled:true,ip_whitelist:'10.0.0.0/8'},note:'绑定用户的 Key，可见范围 = scope ∩ 该用户可见范围'},
+  {id:'g5',time:NOW-3.2*H,actorType:'user',actor:'未知账号',onBehalf:null,ip:'203.0.113.44',ua:'curl/8.4',action:'auth.login_failed',resType:'user',resId:'—',resName:'admin',result:'失败',trace:'tr_1f4b77d9',
+   before:null,after:null,note:'连续失败 3 次，距锁定还剩 2 次'},
+  {id:'g6',time:NOW-4*H,actorType:'user',actor:'王超管',onBehalf:null,ip:'192.168.3.24',ua:'Chrome/131 · macOS',action:'application.secret.rotate',resType:'application',resId:'a1',resName:'数据聚合应用',result:'成功',trace:'tr_38ce01ab',
+   before:{secret_key:'sk-****8e10'},after:{secret_key:'sk-****abcd',prev_keep_hours:24,rotated_at:'2026-12-12 11:41'},note:'旧值保留 24 小时用于回调兼容（FR-20）'},
+  {id:'g7',time:NOW-6*H,actorType:'user',actor:'王超管',onBehalf:null,ip:'192.168.3.24',ua:'Chrome/131 · macOS',action:'data.export',resType:'connection',resId:'batch',resName:'连接导出 · 187 条',result:'成功',trace:'tr_bb27d110',
+   before:null,after:{fields:'id,platform,userId,userName,access_expire_at',rows:187,watermark:'王超管 / 2026-12-12 09:41 / 排障',purpose:'排查巨量批量失效'},note:'含敏感值导出，仅超管可用'},
+  {id:'g8',time:NOW-9*H,actorType:'system',actor:'系统',onBehalf:null,ip:'—',ua:'scheduler',action:'retention.cleanup',resType:'refresh_log',resId:'—',resName:'保留期清理',result:'成功',trace:'tr_0d5c9e77',
+   before:null,after:{deleted:5124,keep_days:90,archive:'/var/log/authman/archive/refresh_log-20261212.jsonl'},note:'每日 03:00 执行，分批 5000 条'},
+  {id:'g9',time:NOW-1.1*D,actorType:'user',actor:'王超管',onBehalf:null,ip:'192.168.3.24',ua:'Chrome/131 · macOS',action:'user.disable',resType:'user',resId:'u5',resName:'孙实习',result:'成功',trace:'tr_6f2a83c1',
+   before:{enabled:true},after:{enabled:false,kicked_sessions:2},note:'禁用后其绑定的 API Key 立即失效'},
+  {id:'g10',time:NOW-1.4*D,actorType:'user',actor:'陈运营',onBehalf:null,ip:'10.12.4.31',ua:'Safari/18 · iPhone',action:'account.refresh',resType:'connection',resId:'c1',resName:'百度 · 主推广号',result:'成功',trace:'tr_5ab09d24',
+   before:null,after:{access_expire_at:'+2d'},note:'手机端完成授权后自查刷新'}
+];
+const GMAP=Object.fromEntries(AUDITS.map(g=>[g.id,g]));
+
+/* ---------------- API Key（FR-09，AuthMan 自签发） ---------------- */
+const KEYS=[
+  {id:'k1',name:'官网数据聚合服务',prefix:'ak_live_****9x2k',full:'ak_live_9x2k7f3a91c47e5d',status:'启用',createdAt:'2026-11-02 10:24',lastUsedAt:'2 分钟前',lastIp:'203.0.113.9',
+   platforms:'*',apps:'*',ops:['token:read'],mcp:false,mdmScopes:[],boundUser:null,ips:[],expireAt:null,rate:60,burst:20},
+  {id:'k2',name:'报表小程序（测试）',prefix:'ak_test_****3m7p',full:'ak_test_3m7p1b8e04d5a296',status:'启用',createdAt:'2026-11-18 15:40',lastUsedAt:'昨天 18:02',lastIp:'203.0.113.21',
+   platforms:['xiaohongshu','baidu'],apps:'*',ops:['token:read'],mcp:false,mdmScopes:[],boundUser:null,ips:['203.0.113.0/24'],expireAt:NOW+80*D,rate:60,burst:20},
+  {id:'k3',name:'运营·陈（MCP）',prefix:'ak_live_****7hq2',full:'ak_live_7hq2c40e9a1b3f57',status:'启用',createdAt:'2026-12-12 13:02',lastUsedAt:'6 分钟前',lastIp:'10.12.4.31',
+   platforms:'*',apps:'*',ops:[],mcp:true,mdmScopes:['mcp:read','mcp:refresh'],boundUser:'u3',ips:['10.0.0.0/8'],expireAt:null,rate:60,burst:20},
+  {id:'k4',name:'旧版同步脚本',prefix:'ak_old_****1q8z',full:'ak_old_1q8z55aa02c7e9b4',status:'禁用',createdAt:'2026-09-30 09:12',lastUsedAt:'30 天前',lastIp:'203.0.113.77',
+   platforms:'*',apps:'*',ops:['token:read'],mcp:false,mdmScopes:[],boundUser:null,ips:[],expireAt:null,rate:60,burst:20},
+  {id:'k5',name:'超管排障（含 token 明文）',prefix:'ak_live_****0pdz',full:'ak_live_0pdz88f2b1c47e93',status:'启用',createdAt:'2026-12-01 08:30',lastUsedAt:'3 小时前',lastIp:'192.168.3.24',
+   platforms:'*',apps:'*',ops:['token:read','token:read_refresh','token:refresh','token:check'],mcp:true,mdmScopes:['mcp:read','mcp:refresh','mcp:token'],boundUser:'u1',ips:['192.168.3.24/32'],expireAt:NOW+30*D,rate:120,burst:40}
+];
+const KMAP=Object.fromEntries(KEYS.map(k=>[k.id,k]));
+
+/* ---------------- 用户 / 角色 ---------------- */
+const ROLES={
+  superadmin:{label:'超级管理员',short:'超管',color:'violet',allAccounts:true},
+  admin:{label:'管理员',short:'管理员',color:'blue',allAccounts:true},
+  operator:{label:'运营',short:'运营',color:'green',allAccounts:false}
+};
+const USERS=[
+  {id:'u1',name:'王超管',username:'admin',role:'superadmin',enabled:true,mustChange:false,lastLogin:'今天 09:12',lastIp:'192.168.3.24',failed:0,lockedUntil:null,note:'系统负责人'},
+  {id:'u2',name:'李管理',username:'li.guanli',role:'admin',enabled:true,mustChange:false,lastLogin:'今天 10:41',lastIp:'192.168.3.51',failed:0,lockedUntil:null,note:'投放技术'},
+  {id:'u3',name:'陈运营',username:'chen.yunying',role:'operator',enabled:true,mustChange:false,lastLogin:'今天 13:05',lastIp:'10.12.4.31',failed:1,lockedUntil:null,note:'百度 / 小红书 / 巨量'},
+  {id:'u4',name:'赵运营',username:'zhao.yunying',role:'operator',enabled:true,mustChange:false,lastLogin:'昨天 19:22',lastIp:'10.12.4.66',failed:0,lockedUntil:null,note:'巨量 / 360'},
+  {id:'u5',name:'孙实习',username:'sun.shixi',role:'operator',enabled:false,mustChange:true,lastLogin:'12-01 16:20',lastIp:'10.12.4.88',failed:5,lockedUntil:NOW+6*MIN,note:'已禁用（离职）'}
+];
+const UMAP=Object.fromEntries(USERS.map(u=>[u.id,u]));
+
+/* ---------------- 会话（FR-01） ---------------- */
+const SESSIONS=[
+  {id:'s1',ip:'192.168.3.24',ua:'Chrome 131 · macOS 14',last:'刚刚',cur:true},
+  {id:'s2',ip:'10.12.4.31',ua:'Safari 18 · iPhone 16',last:'2 小时前',cur:false},
+  {id:'s3',ip:'192.168.3.77',ua:'Edge 131 · Windows 11',last:'昨天 21:04',cur:false}
+];
+
+/* ---------------- 回收站 ---------------- */
+const RECYCLE=[
+  {id:'r1',type:'连接',name:'巨量 · 废弃连接03',by:'李管理',at:'2026-12-10 15:22',left:28,reason:'账号已注销'},
+  {id:'r2',type:'应用',name:'旧报表应用',by:'王超管',at:'2026-12-04 11:02',left:22,reason:'业务下线'},
+  {id:'r3',type:'连接',name:'百度 · 测试号',by:'陈运营',at:'2026-11-28 09:41',left:16,reason:'重复授权'}
+];
+
+/* ---------------- 模板 / MCP / 保留期 ---------------- */
+const MCP_TOOLS=[
+  {n:'authman_whoami',t:'只读',s:'mcp:read',d:'Key 能力自述：scope、绑定用户、可见平台、服务版本、server_time、auth 方式'},
+  {n:'authman_call_api',t:'写',s:'mcp:proxy',d:'通过授权 Connection 调用该平台 API；受目标主机/路径白名单约束，不返回 token'},
+  {n:'authman_list_applications',t:'只读',s:'mcp:read',d:'应用列表（连接数、健康度、最近授权时间），不含 secretKey'},
+  {n:'authman_get_application',t:'只读',s:'mcp:read',d:'应用配置，不含 secretKey；不签 state'},
+  {n:'authman_plan_authorization',t:'轻写',s:'mcp:read',d:'生成授权 URL + 参数自检（缺参 / redirectUri 白名单）'},
+  {n:'authman_list_connections',t:'只读',s:'mcp:read',d:'连接列表：状态、access 到期、剩余小时、负责人'},
+  {n:'authman_get_connection',t:'只读',s:'mcp:read',d:'连接详情 + 最近 5 条刷新记录，token 一律脱敏'},
+  {n:'authman_list_refresh_logs',t:'只读',s:'mcp:read',d:'刷新记录：时间、触发方式、结果、错误码、耗时'},
+  {n:'authman_refresh_connection',t:'写',s:'mcp:refresh',d:'单连接刷新；拿不到锁返回 refresh_in_progress，不排队'},
+  {n:'authman_get_token',t:'高危',s:'mcp:token',d:'三重闸门：scope + 服务端开关 + purpose，不返回 refresh_token'}
+];
+const MCP_CALLS=[
+  {time:NOW-6*MIN,tool:'authman_get_token',dur:38,code:'token_exposure_disabled',who:'陈运营',client:'WorkBuddy 1.4.2',sess:'sess_9f3a21c8'},
+  {time:NOW-11*MIN,tool:'authman_list_connections',dur:64,code:'ok',who:'陈运营',client:'WorkBuddy 1.4.2',sess:'sess_9f3a21c8'},
+  {time:NOW-12*MIN,tool:'authman_whoami',dur:9,code:'ok',who:'陈运营',client:'WorkBuddy 1.4.2',sess:'sess_9f3a21c8'},
+  {time:NOW-48*MIN,tool:'authman_refresh_connection',dur:333,code:'ok',who:'陈运营',client:'Claude Code 2.0',sess:'sess_41b7c0de'},
+  {time:NOW-52*MIN,tool:'authman_get_connection',dur:71,code:'ok',who:'陈运营',client:'Claude Code 2.0',sess:'sess_41b7c0de'},
+  {time:NOW-2*H,tool:'authman_call_api',dur:52,code:'ok',who:null,client:'Cursor 0.44',sess:'sess_77a0e19c'},
+  {time:NOW-2.1*H,tool:'authman_list_refresh_logs',dur:88,code:'truncated',who:null,client:'Cursor 0.44',sess:'sess_77a0e19c'},
+  {time:NOW-3*H,tool:'authman_plan_authorization',dur:41,code:'ok',who:'陈运营',client:'WorkBuddy 1.4.2',sess:'sess_9f3a21c8'},
+  {time:NOW-3.2*H,tool:'authman_refresh_connection',dur:12,code:'rate_limited',who:'陈运营',client:'WorkBuddy 1.4.2',sess:'sess_9f3a21c8'},
+  {time:NOW-5*H,tool:'authman_get_application',dur:33,code:'ok',who:null,client:'Cursor 0.44',sess:'sess_77a0e19c'}
+];
+const RETENTION=[
+  {t:'refresh_log',label:'刷新日志',rows:'12,480',earliest:'2026-09-14',keep:90,unit:'天'},
+  {t:'audit_log',label:'审计日志',rows:'3,102',earliest:'2026-06-20',keep:180,unit:'天'},
+  {t:'session',label:'登录 / 会话记录',rows:'47',earliest:'2026-09-13',keep:90,unit:'天'},
+  {t:'auth_state',label:'授权 state（nonce）',rows:'12',earliest:'—',keep:60,unit:'分钟'},
+  {t:'soft_delete',label:'软删除资源',rows:'3',earliest:'2026-11-28',keep:30,unit:'天'}
+];
+const CLEAN_HISTORY=[
+  {at:'2026-12-12 03:00',table:'refresh_log',deleted:5124,status:'成功',dur:'1.2s'},
+  {at:'2026-12-12 03:00',table:'audit_log',deleted:0,status:'成功',archived:'audit-20261212.jsonl',dur:'0.4s'},
+  {at:'2026-12-11 03:00',table:'refresh_log',deleted:4980,status:'成功',dur:'1.1s'},
+  {at:'2026-12-11 03:00',table:'session',deleted:6,status:'成功',dur:'0.1s'},
+  {at:'2026-12-10 03:00',table:'audit_log',deleted:0,status:'失败',dur:'30s',err:'归档目录不可写（只读挂载）'}
+];
+
+/* ---------------- 路由与权限 ---------------- */
+const ALL=['superadmin','admin','operator'];
+const NAV=[
+  {group:'工作台',items:[{key:'dashboard',label:'概览',ic:'▦',roles:ALL},{key:'me',label:'我的会话',ic:'♙',roles:ALL}]},
+  {group:'资源管理',items:[{key:'platforms',label:'平台 Integration',ic:'▤',roles:['superadmin','admin']},{key:'apps',label:'应用 Application',ic:'▧',roles:ALL},{key:'accounts',label:'连接 Connection',ic:'☰',roles:ALL}]},
+  {group:'配置管理',items:[
+    
+    {key:'developers',label:'开发者账号',ic:'⚿',roles:['superadmin','admin']},
+    {key:'templates',label:'授权链接模板',ic:'⌘',roles:['superadmin','admin']}]},
+  {group:'日志与审计',items:[
+    {key:'logs',label:'刷新日志',ic:'◷',roles:['superadmin','admin']},
+    {key:'audit',label:'审计日志',ic:'⛨',roles:['superadmin','admin']}]},
+  {group:'调用凭证与接入',items:[
+    {key:'apikeys',label:'API Key 管理',ic:'⚙',roles:['superadmin','admin']},
+    {key:'restapi',label:'REST API 文档',ic:'⟨⟩',roles:ALL}]},
+  {group:'系统管理',items:[
+    {key:'users',label:'用户管理',ic:'♟',roles:['superadmin']},
+    {key:'roles',label:'角色与权限',ic:'⚖',roles:['superadmin']},
+    {key:'system',label:'系统配置',ic:'⚒',roles:['superadmin']},
+    {key:'retention',label:'数据保留',ic:'⌫',roles:['superadmin']},
+    {key:'rotation',label:'密钥轮换',ic:'⟳',roles:['superadmin','admin']},
+    {key:'recycle',label:'回收站',ic:'♻',roles:['superadmin']}]}
+];
+const PAGE_TITLE={
+  dashboard:'概览',me:'我的会话',apps:'应用 Application',accounts:'连接 Connection',platforms:'平台 Integration',developers:'开发者账号',
+  templates:'授权链接模板',logs:'刷新日志',audit:'审计日志',apikeys:'API Key 管理',restapi:'REST API 文档',
+  users:'用户管理',roles:'角色与权限',system:'系统配置',retention:'数据保留',rotation:'密钥轮换',recycle:'回收站',
+  'app-detail':'应用详情','account-detail':'连接详情','developer-detail':'开发者账号详情','apikey-detail':'API Key 详情',
+  'user-detail':'用户详情','template-detail':'模板详情','platform-detail':'平台 Integration 详情',
+  denied:'403 无权限',notfound:'404 未找到'
+};
+const DETAIL_PARENT={'app-detail':'apps','account-detail':'accounts','developer-detail':'developers','apikey-detail':'apikeys','user-detail':'users','template-detail':'templates','platform-detail':'platforms'};
+
+const state={loggedIn:true,userId:'u1',role:'superadmin',page:'dashboard',id:null,tab:null,
+  q:{},f:{},pg:1,ps:20,sort:{key:'',dir:0},sel:new Set(),utc:false,expand:{},refreshing:{}};
+const currentUser=()=>UMAP[state.userId];
+const isSuper=()=>state.role==='superadmin';
+const isAdmin=()=>state.role!=='operator';
+const isOperator=()=>state.role==='operator';
+const allowed=page=>{const item=NAV.flatMap(g=>g.items).find(i=>i.key===page);if(!item)return true;return item.roles.includes(state.role);};
+const parentOf=page=>DETAIL_PARENT[page]||null;
+
+/* ---------------- 工具 ---------------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+function fmtTime(ts,withSec){
+  if(ts==null||ts==='')return '—';
+  const d=new Date(Number(ts));
+  if(isNaN(d.getTime()))return String(ts);
+  if(state.utc){
+    return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+(withSec?':'+pad(d.getUTCSeconds()):'')+' UTC';
+  }
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+(withSec?':'+pad(d.getSeconds()):'');
+}
+function remainText(ms){
+  if(ms<=0)return {text:'已过期',cls:'bad'};
+  const dd=Math.floor(ms/D),hh=Math.floor(ms%D/H),mm=Math.floor(ms%H/MIN),ss=Math.floor(ms%MIN/1000);
+  if(dd>=1)return {text:dd+' 天 '+hh+' 小时',cls:ms<2*H?'warn':'ok'};
+  if(hh>=1)return {text:hh+' 小时 '+mm+' 分',cls:ms<2*H?'warn':'ok'};
+  return {text:mm+' 分 '+ss+' 秒',cls:'warn'};
+}
+function cdHtml(ts,ahead){
+  if(ts==null)return '<span class="countdown unknown">未知</span>';
+  const now=serverNow();
+  if(ahead){
+    const target=ts-ahead*H;
+    if(target-now<=0)return '<span class="countdown warn" data-exp="'+(target)+'" data-kind="refresh">待刷新</span>';
+    const r=remainText(target-now);
+    return '<span class="countdown '+(target-now<ahead*H?'warn':'ok')+'" data-exp="'+target+'" data-kind="refresh">'+r.text+'</span>';
+  }
+  const r=remainText(ts-now);
+  return '<span class="countdown '+r.cls+'" data-exp="'+ts+'" data-kind="expire">'+r.text+'</span>';
+}
+function tickCountdowns(){
+  document.querySelectorAll('.countdown[data-exp]').forEach(el=>{
+    const ts=Number(el.dataset.exp);
+    if(!ts)return;
+    const r=remainText(ts-serverNow());
+    if(el.dataset.kind==='refresh'&&r.text==='已过期'){el.textContent='待刷新';el.className='countdown warn';return;}
+    el.textContent=r.text;el.className='countdown '+r.cls;
+  });
+}
+const badge=(t,type)=>'<span class="badge '+type+'"><span class="dot"></span>'+esc(t)+'</span>';
+function statusBadge(s){
+  const map={'启用':'green','正常':'green','成功':'green','停用':'red','已过期':'red','需重新授权':'red','禁用':'red','失败':'red','拒绝':'red',
+    '未授权':'gray','跳过':'gray','临期':'amber','待确认':'amber','truncated':'amber','rate_limited':'amber'};
+  return badge(s,map[s]||'amber');
+}
+function platformBadge(k){return '<span class="badge '+pcolor(k)+'">'+esc(pname(k))+'</span>';}
+function help(tip,right){return '<span class="help '+(right?'right':'')+'" data-tip="'+esc(tip)+'">?</span>';}
+function kv(rows,cols){return '<div class="kv '+(cols===4?'two':'')+'">'+rows.map(r=>'<div class="k">'+r[0]+'</div><div class="v">'+r[1]+'</div>').join('')+'</div>';}
+function card(title,sub,body,right){return '<div class="card"><div class="card-h"><h3>'+title+'</h3>'+(sub?'<span class="sub">'+sub+'</span>':'')+(right?'<div class="right">'+right+'</div>':'')+'</div>'+body+'</div>';}
+function pageHead(t,d,actions,helpTip){return '<div class="page-head"><div><h1>'+t+(helpTip?help(helpTip):'')+'</h1><p>'+d+'</p></div>'+(actions?'<div class="actions">'+actions+'</div>':'')+'</div>';}
+function footer(){return '<div class="footer"><span><b>AuthMan OAuth Gateway 原型 v2.0</b> · 对应需求 261211 v2.0</span><span>06 需求规格 · 07 功能三级清单 · 08 技术与安全</span><span>数据均为 mock，写操作仅弹提示</span><span>时区：'+(state.utc?'UTC':'浏览器本地')+'</span></div>';}
+function emptyBox(txt,big){return '<div class="empty"><div class="big">'+(big||'∅')+'</div>'+txt+'</div>';}
+function notice(txt,type){return '<div class="notice '+(type||'')+'"><span class="i">'+(type==='danger'?'!':type==='ok'?'✓':'i')+'</span><span>'+txt+'</span></div>';}
+function toast(msg,type){
+  const w=$('#toast-wrap'),el=document.createElement('div');
+  el.className='toast '+(type||'ok');
+  el.innerHTML='<span class="ti">'+(type==='warn'?'!':type==='err'?'×':'✓')+'</span><span>'+esc(msg)+'</span>';
+  w.appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='.3s';setTimeout(()=>el.remove(),300);},3200);
+}
+function copyText(text,msg){
+  const done=()=>toast(msg||'已复制到剪贴板');
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(()=>toast('演示模式：内容已复制（模拟）','warn'));}
+  else toast('演示模式：内容已复制（模拟）','warn');
+}
+/* 代码块右上角的复制按钮：取所在代码块文本 */
+function copyBlock(btn){
+  const box=btn.parentNode;
+  const txt=box.textContent.replace(btn.textContent,'').replace(/复制$/,'');
+  copyText(txt.trim(),'已复制到剪贴板');
+}
+function openModal(title,body,foot,wide){
+  $('#modal-root').innerHTML='<div class="mask" onclick="if(event.target===this)closeModal()"><div class="modal '+(wide?'wide':'')+'"><div class="modal-h"><h3>'+title+'</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b">'+body+'</div><div class="modal-f">'+(foot||'<button class="btn" onclick="closeModal()">关闭</button>')+'</div></div></div>';
+  bindEye();
+}
+function closeModal(){$('#modal-root').innerHTML='';}
+function demo(action,detail){closeModal();toast(detail||('演示模式：已触发「'+action+'」，未真正执行'),'warn');}
+function bindEye(){document.querySelectorAll('[data-eye]').forEach(el=>{el.onclick=()=>revealSecret(el.dataset.eye,el.dataset.label||'凭据');});}
+
+/* 明文查看：二次确认 + 记审计 */
+function revealSecret(full,label){
+  openModal('查看明文 · 二次确认',
+    notice('该操作会写入审计日志（时间、操作人、来源 IP、资源）。演示环境不展示真实凭据。','warn')+
+    '<div class="field"><label>查看原因（必填，写入审计）</label><input id="reveal-why" placeholder="例如：核对平台后台配置是否一致"></div>'+
+    '<div class="field"><label>'+esc(label)+'</label><div class="linkbox"><span class="txt mono">'+esc(full||'（演示：不展示真实凭据）')+'</span></div></div>',
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="doReveal()">确认查看</button>');
+}
+function doReveal(){const v=($('#reveal-why')||{}).value||'';closeModal();toast(v.trim()?'已展示明文，并记录审计（原因：'+v.trim()+'）':'已展示明文，并记录审计','warn');}
+
+/* ---------------- 权限与数据范围 ---------------- */
+function visibleAccounts(){
+  if(!isOperator())return ACCOUNTS;
+  const me=currentUser().name;
+  return ACCOUNTS.filter(a=>a.owners.includes(me)&&accStatus(a)!=='未授权');
+}
+function inScopeAcc(a){return visibleAccounts().some(x=>x.id===a.id);}
+function canRefresh(a){return isAdmin()||a.owners.includes(currentUser().name);}
+function scopeOf(a){return isAdmin()?'全部连接':(a.owners.includes(currentUser().name)?'负责且已授权':'—');}
+
+/* 连接按平台分组（FR-07 默认按平台分组） */
+function groupByPlatform(list){
+  const g={};
+  list.forEach(a=>{const k=accPlatform(a).key;(g[k]=g[k]||[]).push(a);});
+  return PLATFORMS.filter(p=>g[p.key]).map(p=>({platform:p,accounts:g[p.key]}));
+}
+
+/* ---------------- 授权链接生成（FR-05 / FR-17） ---------------- */
+function templateOf(platform){return TEMPLATES.find(t=>t.platform===platform);}
+function resolveParam(p,app,stateStr){
+  if(p.src==='fixed')return p.v||'';
+  if(p.src==='runtime.state')return stateStr;
+  if(p.src==='application.appId')return app.appId||'';
+  if(p.src==='application.redirectUri')return app.redirectUri||'';
+  if(p.src==='application.scope')return app.scope||p.v||'';
+  if(p.src.indexOf('env.')===0)return 'auth.example.com';
+  return '';
+}
+function newState(app,ttlMin){
+  const payload={applicationId:app.id,platform:app.platform,nonce:Math.random().toString(36).slice(2,10),exp:serverNow()+(ttlMin||30)*MIN};
+  return btoa(JSON.stringify(payload)).replace(/=+$/,'')+'.hmac_'+Math.random().toString(36).slice(2,10);
+}
+function buildAuthLink(app,withState){
+  const t=templateOf(app.platform);
+  if(!t)return '';
+  const st=withState?newState(app,30):'{state}';
+  return t.authUrl+'?'+t.params.map(p=>p.n+'='+encodeURIComponent(resolveParam(p,app,st),'utf8')).join('&');
+}
+/* 复制：服务端签发新 state，30 分钟一次性 */
+function copyAuthLink(id){
+  const app=AMAP[id];
+  if(app.status==='停用'){toast('应用已停用，不产出可点链接，请联系管理员','err');return;}
+  if(!PMAP[app.platform].enabled){toast('所属平台已停用，链接不可用，请联系管理员','err');return;}
+  const link=buildAuthLink(app,true);
+  copyText(link,'授权链接已复制：30 分钟内有效，且只能使用一次');
+}
+function openAuthLink(id){
+  const app=AMAP[id];
+  if(app.status==='停用'){toast('应用已停用，请联系管理员','err');return;}
+  if(!PMAP[app.platform].enabled){toast('所属平台已停用，请联系管理员','err');return;}
+  toast('演示：新窗口打开 '+AUTH_HOST+'/auth/'+app.platform+'?appId='+app.appId+'，服务端签发 state 后 302 到平台授权页','warn');
+}
+function authChecks(app){
+  return [
+    {field:'appId',ok:!!app.appId,msg:app.appId?'已配置':'缺失：平台换取 token 会失败'},
+    {field:'secretKey',ok:!!app.secret,msg:app.secret?'已配置（密文存储）':'缺失'},
+    {field:'redirectUri',ok:/^https:\/\//.test(app.redirectUri),msg:/^https:\/\//.test(app.redirectUri)?'https 合法，需与平台后台一致':'必须为 https://'},
+    {field:'scope',ok:!!app.scope,msg:app.scope?'scope='+app.scope:'缺失'},
+    {field:'state',ok:true,msg:'由服务端签发，模板只声明位置'}
+  ];
+}
+
+/* ---------------- 导航 / 渲染 ---------------- */
+function parseHash(){
+  const h=(location.hash||'').replace(/^#\/?/,'');
+  if(!h)return {page:'dashboard',id:null};
+  const parts=h.split('/');
+  return {page:parts[0]||'dashboard',id:parts[1]||null};
+}
+function go(page,id){
+  state.page=page;state.id=id||null;state.pg=1;state.sel=new Set();
+  const h='#/'+page+(id?'/'+id:'');
+  if(location.hash!==h){location.hash=h;}else{render();}
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',()=>{
+  const r=parseHash();
+  state.page=r.page;state.id=r.id;state.pg=1;
+  render();window.scrollTo(0,0);
+});
+function loginAs(uid){
+  const u=UMAP[uid];state.userId=uid;state.role=u.role;
+  state.page='dashboard';state.id=null;state.tab=null;state.pg=1;state.sel=new Set();
+  if(location.hash!=='#/dashboard')location.hash='#/dashboard';else render();
+  toast('已切换为 '+u.name+'（'+ROLES[u.role].label+'）');
+}
+function doLogin(){state.loggedIn=true;go('dashboard');toast('登录成功（会话闲置 30 分钟失效，绝对有效期 8 小时）');}
+function logout(){state.loggedIn=false;state.page='login';location.hash='#/login';render();toast('已退出登录，当前会话已撤销','warn');}
+function renderLogin_(){
+  return '<div class="login-wrap"><div class="login-box">'+
+    '<div class="login-top"><div class="logo">A</div><h1>AuthMan OAuth Gateway</h1><p>平台应用与授权连接管理 · v2.0 原型</p></div>'+ 
+    '<div class="login-form">'+
+      '<div class="field"><label>账号</label><input id="lg-user" value="admin" placeholder="请输入用户名"></div>'+
+      '<div class="field"><label>密码</label><input type="password" id="lg-pwd" value="demo1234" placeholder="请输入密码"></div>'+
+      '<button class="btn primary" onclick="doLogin()">登 录</button>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px">'+
+        '<a onclick="go(\'forgot\')">忘记密码？</a><span style="color:var(--faint)">连续失败 5 次锁定 15 分钟</span></div>'+
+      '<div class="login-tip"><b>演示账号</b>：点下面角色一键进入，体验菜单与数据范围差异；系统无匿名访问。<div class="quick">'+
+        USERS.filter(u=>u.enabled).map(u=>'<button onclick="loginAs(\''+u.id+'\')">'+u.name+' · '+ROLES[u.role].short+'</button>').join('')+
+      '</div></div>'+
+      '<div style="margin-top:12px;font-size:11px;color:var(--faint);text-align:center">首登 / 超管重置后强制改密 · <a onclick="go(\'force-pwd\')">查看强制改密页</a></div>'+
+    '</div></div></div>';
+}
+function renderForgot(){
+  return '<div class="login-wrap"><div class="login-box"><div class="login-top" style="padding-bottom:8px"><div class="logo">A</div><h1>忘记密码</h1><p>通过邮件重置（无 SMTP 时入口隐藏，由超管重置）</p></div>'+
+    '<div class="login-form"><div class="field"><label>账号邮箱</label><input placeholder="you@company.com"></div>'+
+    '<button class="btn primary" onclick="toast(\'若账号存在，重置邮件已发送，链接 30 分钟内有效\');go(\'login\')">发送重置邮件</button>'+
+    '<div class="login-tip">重置令牌 30 分钟有效、一次性；使用后其他会话立即失效。</div>'+
+    '<div style="margin-top:12px;text-align:center;font-size:12px"><a onclick="go(\'login\')">← 回到登录</a></div></div></div></div>';
+}
+function renderForcePwd(){
+  return '<div class="login-wrap"><div class="login-box"><div class="login-top" style="padding-bottom:8px"><div class="logo">A</div><h1>请先修改密码</h1><p>首次登录 / 超管重置后必须改密，改密前只能访问本页</p></div>'+
+    '<div class="login-form">'+
+    '<div class="field"><label>新密码</label><input type="password" value=""><div class="hint">≥12 位，含大小写 / 数字 / 符号中至少 3 类；不等于用户名；不在弱口令表</div></div>'+
+    '<div class="field"><label>确认新密码</label><input type="password"></div>'+
+    '<button class="btn primary" onclick="state.loggedIn=true;state.page=\'dashboard\';location.hash=\'#/dashboard\';toast(\'密码已更新，其他会话已失效\')">保存并进入后台</button>'+
+    '<div class="login-tip">改密后其他设备的会话立即失效（FR-01 / SEC-03）。</div></div></div></div>';
+}
+function renderAuthResult(kind){
+  const ok=kind!=='fail';
+  if(ok){
+    return '<div class="authpage"><div class="authcard">'+
+      '<div class="big ok">✓</div><h1>授权成功，token 已接管</h1><p>你可以关闭本页，或返回应用列表继续处理其他连接。</p>'+
+      '<div class="rows"><div class="r"><span>平台</span><b>百度营销</b></div>'+
+      '<div class="r"><span>连接</span><b>189****3421（百度 · 主推广号）</b></div>'+
+      '<div class="r"><span>Access 到期</span><b>'+fmtTime(NOW+2.6*D)+'</b></div>'+
+      '<div class="r"><span>负责运营</span><b>陈运营</b></div></div>'+
+      '<div class="acts"><button class="btn primary" onclick="state.loggedIn=true;go(\'apps\')">返回应用列表</button>'+
+      '<button class="btn" onclick="toast(\'演示：浏览器窗口可关闭\',\'warn\')">关闭页面</button></div>'+
+      '<div class="foot">本页匿名可访问 · 不含任何 access_token / refresh_token · 移动端适配</div></div></div>';
+  }
+  return '<div class="authpage"><div class="authcard">'+
+    '<div class="big no">!</div><h1>授权未完成</h1><p>链接已过期或被使用过，请回到系统重新复制一条新的授权链接。</p>'+
+    '<div class="rows"><div class="r"><span>平台</span><b>巨量引擎</b></div>'+
+    '<div class="r"><span>失败原因</span><b>state 校验未通过</b></div>'+
+    '<div class="r"><span>人话解释</span><b>链接超过 30 分钟，或已经用过一次</b></div>'+
+    '<div class="r"><span>错误码</span><span class="mono">state_invalid</span></div></div>'+
+    '<div class="acts"><button class="btn primary" onclick="state.loggedIn=true;go(\'apps\')">重新发起授权</button>'+
+    '<button class="btn" onclick="toast(\'请联系管理员：admin@example.com\',\'warn\')">联系管理员</button></div>'+
+    '<div class="foot">错误码到人话的映射：access_denied / invalid_grant / state_invalid · 本页不含 token</div></div></div>';
+}
+
+function renderSidebar(){
+  let nav='';
+  NAV.forEach(g=>{
+    const items=g.items.filter(i=>i.roles.includes(state.role));
+    if(!items.length)return;
+    nav+='<div class="nav-group"><div class="nav-title">'+g.group+'</div>';
+    items.forEach(i=>{
+      const pid=parentOf(state.page);
+      const active=state.page===i.key||pid===i.key;
+      nav+='<div class="nav-item '+(active?'active':'')+'" onclick="go(\''+i.key+'\')"><span class="ic">'+i.ic+'</span>'+i.label+'</div>';
+    });
+    nav+='</div>';
+  });
+  return '<aside class="sidebar"><div class="brand"><div class="logo">A</div><span class="name">AuthMan OAuth Gateway</span><span class="ver">v2.0</span></div>'+ 
+    '<div class="nav">'+nav+'</div>'+
+    '<div class="side-foot"><b>原型环境</b> · 数据均为 mock<br>写操作仅弹提示，不落库</div></aside>';
+}
+function renderTopbar(){
+  const u=currentUser();
+  const pid=parentOf(state.page);
+  let crumb='<div class="crumb"><a onclick="go(\'dashboard\')">控制台</a>';
+  if(pid)crumb+='<span class="sep">/</span><a onclick="go(\''+pid+'\')">'+(PAGE_TITLE[pid]||pid)+'</a>';
+  crumb+='<span class="sep">/</span><b>'+(PAGE_TITLE[state.page]||'概览')+'</b></div>';
+  const opts=USERS.filter(x=>x.enabled).map(x=>'<option value="'+x.id+'" '+(x.id===state.userId?'selected':'')+'>'+x.name+' · '+ROLES[x.role].short+'</option>').join('');
+  const d=new Date(serverNow());
+  return '<header class="topbar">'+crumb+'<div class="top-spacer"></div>'+
+    '<div class="clock" title="服务端时间，前端按 server_time 校正 offset，倒计时不用本地时钟"><div class="k">服务端时间（UTC+8）</div><b>'+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())+'</b> <span class="k">offset +'+(SKEW/1000)+'s</span></div>'+
+    '<button class="btn sm" onclick="state.utc=!state.utc;render();toast(state.utc?\'时间显示已切换为 UTC\':\'时间显示已切换为浏览器时区\')">'+(state.utc?'本地时区':'显示 UTC')+'</button>'+
+    '<div class="role-switch"><label>身份</label><select onchange="loginAs(this.value)">'+opts+'</select></div>'+
+    '<div class="who"><div class="avatar">'+u.name.slice(0,1)+'</div><div><div class="nm">'+u.name+'</div><div class="rl">'+ROLES[u.role].label+'</div></div></div>'+
+    '<button class="btn sm" onclick="logout()">退出</button></header>';
+}
+function scopeBar(){
+  if(!isOperator())return '';
+  return '<div class="scope-bar"><span class="ic">🔒</span><span>数据范围受限：连接按「负责且已授权」过滤；平台集成、开发者账号、刷新 / 审计日志、API Key、系统配置均无入口，直连 URL 由后端拒绝。</span></div>';
+}
+
+/* 搜索：真实生效（回归 v1.0 原型失效 bug） */
+const TBODY={accounts:'acc-tbody',apps:'app-tbody',logs:'log-tbody',audit:'audit-tbody',apikeys:'key-tbody',users:'user-tbody',developers:'dev-tbody',templates:'tpl-tbody',recycle:'rec-tbody',platforms:'plat-tbody',mcp:'mcpcall-tbody'};
+function setQ(v){
+  state.q[state.page]=v;
+  const id=TBODY[state.page];if(!id)return;
+  const q=v.trim().toLowerCase();let n=0;
+  document.querySelectorAll('#'+id+' tr[data-s]').forEach(tr=>{
+    const hit=!q||tr.dataset.s.toLowerCase().indexOf(q)>=0;
+    tr.style.display=hit?'':'none';
+    if(hit)n++;
+  });
+  const c=document.getElementById('cnt-'+state.page);
+  if(c)c.textContent=q?('筛出 '+n+' 条'):c.dataset.total?('共 '+c.dataset.total+' 条'):'';
+}
+function searchBox(ph){
+  return '<input class="search" placeholder="'+ph+'" value="'+esc(state.q[state.page]||'')+'" oninput="setQ(this.value)">';
+}
+function setPg(n){state.pg=n;render();}
+function setPs(v){state.ps=Number(v);state.pg=1;render();}
+function setSort(key){
+  if(state.sort.key!==key)state.sort={key,dir:1};
+  else if(state.sort.dir===1)state.sort={key,dir:-1};
+  else state.sort={key:'',dir:0};
+  render();
+}
+function pager(total){
+  const pages=Math.max(1,Math.ceil(total/state.ps));
+  const cur=Math.min(state.pg,pages);
+  let btns='';
+  for(let i=1;i<=pages;i++){
+    if(pages>7&&i>2&&i<pages-1&&Math.abs(i-cur)>1){if(i===3)btns+='<span>…</span>';continue;}
+    btns+='<button class="'+(i===cur?'on':'')+'" onclick="setPg('+i+')">'+i+'</button>';
+  }
+  return '<div class="pager"><span>共 <b>'+total+'</b> 条</span><span style="margin-left:6px">每页</span>'+
+    '<select onchange="setPs(this.value)">'+[20,50,100].map(n=>'<option value="'+n+'" '+(state.ps===n?'selected':'')+'>'+n+'</option>').join('')+'</select>'+
+    '<div class="spacer"></div><button '+(cur<=1?'disabled':'')+' onclick="setPg('+(cur-1)+')">上一页</button>'+btns+
+    '<button '+(cur>=pages?'disabled':'')+' onclick="setPg('+(cur+1)+')">下一页</button></div>';
+}
+
+/* ============================================================
+   页面：概览
+   ============================================================ */
+function viewDashboard(){
+  const accs=visibleAccounts();
+  const st={正常:0,临期:0,已过期:0,需重新授权:0,未授权:0};
+  accs.forEach(a=>st[accStatus(a)]=(st[accStatus(a)]||0)+1);
+  const soon24=accs.filter(a=>a.accessExpireAt&&a.accessExpireAt-serverNow()<=D&&a.accessExpireAt>serverNow()).length;
+  const needHandle=st['已过期']+st['需重新授权'];
+  const stats=[
+    ['应用数',APPS.length,'覆盖 '+PLATFORMS.filter(p=>p.enabled).length+' 个平台','▧','ic-blue'],
+    ['连接数',accs.length,isOperator()?'我负责且已授权':'全部连接','☰','ic-violet'],
+    ['临期连接',st['临期'],'剩余 ≤ 刷新提前量','◷','ic-amber'],
+    ['需处理',needHandle,'已过期 + 需重新授权','⚠','ic-red'],
+    ['24h 内到期',soon24,'access token','⏱','ic-blue']
+  ].map(s=>'<div class="stat"><div class="top"><span class="label">'+s[0]+help('口径见 FR-06 / FR-18：状态由到期时间实时推导，倒计时按 server_time 校正')+'</span><span class="ic '+s[4]+'">'+s[3]+'</span></div><div class="val">'+s[1]+'</div><div class="foot">'+s[2]+'</div></div>').join('');
+
+  const total=accs.length||1;
+  const seg=[['正常','var(--green)'],['临期','var(--amber)'],['已过期','var(--red)'],['需重新授权','#b91c1c'],['未授权','#cbd5e1']]
+    .map(([k,c])=>st[k]?'<i style="width:'+(st[k]/total*100)+'%;background:'+c+'"></i>':'').join('');
+  const legend=[['正常','var(--green)'],['临期','var(--amber)'],['已过期','var(--red)'],['需重新授权','#b91c1c'],['未授权','#cbd5e1']]
+    .map(([k,c])=>'<span><i style="background:'+c+'"></i>'+k+' '+st[k]+'</span>').join('');
+
+  const recent=visibleLogs().slice(0,6).map(l=>{
+    const a=CMAP[l.accId];
+    return '<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border-l)">'+
+      '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">'+esc(a.userName)+' '+statusBadge(l.result)+'</div>'+
+      '<div style="font-size:11.5px;color:var(--muted);margin-top:2px">'+l.trigger+'触发 · '+fmtTime(l.time)+' · '+esc(l.operator)+(l.skip?' · 跳过原因 '+SKIP_LABEL[l.skip]:'')+'</div></div>'+
+      '<button class="btn sm ghost" onclick="viewLog(\''+l.id+'\')">详情</button></div>';
+  }).join('');
+
+  const quick=[['apps','应用列表'],[ 'accounts','连接列表'],['restapi','REST / MCP 文档']];
+  if(isAdmin())quick.push(['platforms','平台集成'],['developers','开发者账号']);
+  if(isSuper())quick.push(['users','用户管理'],['system','系统配置']);
+
+  return pageHead('概览','AuthMan 运行状态一览：先看「需处理」，再进连接列表定位具体账号','<span class="badge gray">数据每 30 秒刷新</span>')+
+    '<div class="grid g5">'+stats+'</div>'+
+    '<div class="grid g2" style="margin-top:14px">'+
+      card('连接健康分布','按到期时间实时推导','<div class="card-b"><div class="segbar">'+seg+'</div><div class="legend">'+legend+'</div>'+
+        '<div class="toolbar-hint" style="margin:12px 0 0">临期阈值取平台集成的「刷新提前量」（百度/小红书/巨量 2 小时，360 24 小时）；无到期时间的连接不参与计划刷新倒计时。</div></div>')+
+      card('调度器与告警','OPS-01 / OPS-03','<div class="card-b">'+
+        kv([['上次巡检','2 分钟前 · 共 '+accs.length+' 条，刷新 3 条'],
+            ['下轮巡检',cdHtml(serverNow()+8*MIN)+' <span style="font-size:11.5px;color:var(--muted)">（周期 10 分钟）</span>'],
+            ['7 日刷新失败率','<b style="color:var(--amber)">3.2%</b> · 连续失败 1 个连接'],
+            ['待处理告警','<a onclick="go(\'logs\')">2 条</a> · 巨量连接需重新授权、恢复任务失败'],
+            ['健康检查','<span class="badge green"><span class="dot"></span>/healthz OK</span> <span class="badge green"><span class="dot"></span>/readyz OK</span>']])+
+        '</div>')+
+    '</div>'+
+    (canSeeLogs()?card('最近刷新动态','近 6 条 · 完整记录见刷新日志','<div class="card-b" style="padding-top:6px">'+recent+'</div>','<button class="btn sm" onclick="go(\'logs\')">查看全部</button>'):'')+
+    card('原型入口','非菜单页面也在这里直达（登录、授权结果、错误页）','<div class="card-b"><div style="display:flex;gap:8px;flex-wrap:wrap">'+
+      quick.map(q=>'<button class="btn" onclick="go(\''+q[0]+'\')">'+q[1]+'</button>').join('')+
+      '</div><div class="section-t" style="margin-top:18px">匿名页面 / 状态页</div><div style="display:flex;gap:8px;flex-wrap:wrap">'+
+      '<button class="btn sm" onclick="go(\'login\')">登录页</button>'+
+      '<button class="btn sm" onclick="go(\'forgot\')">忘记密码</button>'+
+      '<button class="btn sm" onclick="go(\'force-pwd\')">强制改密</button>'+
+      '<button class="btn sm" onclick="go(\'auth-result\',\'success\')">授权结果 · 成功</button>'+
+      '<button class="btn sm" onclick="go(\'auth-result\',\'fail\')">授权结果 · 失败</button>'+
+      '<button class="btn sm" onclick="go(\'denied\')">403</button>'+
+      '<button class="btn sm" onclick="go(\'notfound\')">404</button></div>'+
+      '<div class="toolbar-hint" style="margin:12px 0 0">v2.0 模型：Integration → Application → Connection；Connection 表示广告账户已向应用授权；这是完整 V1 目标原型，当前实现尚未包含这些管理能力。</div></div>')+
+    footer();
+}
+function canSeeLogs(){return isAdmin();}
+
+/* ============================================================
+   页面：平台集成（FR-23）
+   ============================================================ */
+function viewPlatforms(){
+  const rows=PLATFORMS.map(p=>{
+    const apps=APPS.filter(a=>a.platform===p.key);
+    const accs=ACCOUNTS.filter(a=>accApi(a).platform===p.key);
+    return '<tr data-s="'+esc(p.key+' '+p.display)+'"><td class="stick-l"><div class="rowtitle">'+esc(p.display)+' <span class="badge outline">'+p.key+'</span></div><div class="subtext">固定枚举 · 不可新增/删除</div></td>'+
+      '<td>'+(p.enabled?statusBadge('启用'):statusBadge('停用'))+'</td>'+
+      '<td>'+p.ahead+' 小时</td>'+
+      '<td>'+(p.stdOAuth?'标准 OAuth':'账号密码换取')+'</td>'+
+      '<td>'+apps.length+' 个</td><td>'+accs.length+' 个</td>'+
+      '<td class="stick-r"><div class="cell-actions"><button class="btn sm ghost" onclick="go(\'platform-detail\',\''+p.key+'\')">详情</button>'+
+      (isSuper()?'<button class="btn sm" onclick="editPlatform(\''+p.key+'\')">编辑</button>':'<span class="badge outline">只读</span>')+'</div></td></tr>';
+  }).join('');
+  return pageHead('平台 Integration','平台目录由 Provider Adapter 注册；新增平台需实现适配器，页面不提供伪配置入口',
+    isSuper()?'<span class="badge blue">4 个平台</span>':'<span class="badge outline">只读可见</span>',
+    '可改项：显示名、启用状态、默认刷新提前量（0–168 小时）。停用平台 = 该平台下所有应用停用，连接停止自动刷新。')+
+    notice('层级为「Integration → Application → Connection」。一个平台可有多个 Application；每个 Connection 对应广告账户向特定 Application 的授权。<b>平台目录由适配器维护，不在后台增删。</b>','info')+
+    card('平台列表','', '<div class="tb-tools">'+searchBox('搜索平台…')+'<div class="spacer"></div><span class="cnt" id="cnt-platforms" data-total="'+PLATFORMS.length+'">共 '+PLATFORMS.length+' 条</span></div>'+
+      '<div class="card-b tight"><div class="tablewrap"><table><thead><tr><th class="stick-l">平台</th><th>状态</th><th>默认刷新提前量</th><th>Token 换取方式</th><th>应用</th><th>连接</th><th class="stick-r">操作</th></tr></thead><tbody id="plat-tbody">'+rows+'</tbody></table></div></div>')+
+    footer();
+}
+function viewPlatformDetail(){
+  const p=PMAP[state.id];if(!p)return viewNotFound();
+  const apps=APPS.filter(a=>a.platform===p.key);
+  return pageHead(p.display+' · 平台集成','平台详情 · '+(p.enabled?statusBadge('启用'):statusBadge('停用')),
+    isSuper()?'<button class="btn primary" onclick="editPlatform(\''+p.key+'\')">编辑配置</button>':'')+
+    card('基本信息','',kv([['平台 key','<span class="mono">'+p.key+'</span>'],['显示名',p.display],['状态',p.enabled?statusBadge('启用'):statusBadge('停用')],
+      ['默认刷新提前量',p.ahead+' 小时'],['Token 换取',p.stdOAuth?'标准 OAuth 换 token':'账号密码登录（密码 MD5 + AES）'],['应用数',apps.length+' 个']]))+
+    card('该平台下的应用','应用直接归属平台','<div class="card-b tight"><table><thead><tr><th>应用</th><th>App ID</th><th>连接</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
+      (apps.map(a=>'<tr><td>'+esc(a.name)+'</td><td class="mono" style="font-size:12px">'+esc(a.appId)+'</td><td>'+ACCOUNTS.filter(x=>x.appId===a.id).length+'</td><td>'+statusBadge(a.status)+'</td><td><button class="btn sm ghost" onclick="go(\'app-detail\',\''+a.id+'\')">详情</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">暂无应用</td></tr>')+
+      '</tbody></table></div>')+footer();
+}
+function editPlatform(key){
+  const p=PMAP[key];
+  openModal('编辑平台 · '+p.display,
+    '<div class="form-grid">'+
+    '<div class="field"><label>显示名</label><input value="'+esc(p.display)+'"><div class="hint">仅影响展示，不改变 key</div></div>'+
+    '<div class="field"><label>状态</label><select><option '+(p.enabled?'selected':'')+'>启用</option><option '+(!p.enabled?'selected':'')+'>停用</option></select><div class="hint">停用后其下连接停止自动刷新</div></div>'+
+    '<div class="field"><label>默认刷新提前量（小时）</label><input type="number" value="'+p.ahead+'" min="0" max="168"><div class="hint">0–168；应用未单独配置时生效</div></div>'+
+    '<div class="field"><label>Token 换取方式</label><input value="'+(p.stdOAuth?'标准 OAuth':'账号密码')+'" disabled><div class="hint">由适配器决定，页面不可改</div></div>'+
+    '</div>'+notice('修改平台集成会写审计日志；停用属中风险操作，需二次确认。','warn'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'保存平台集成\')">保存</button>');
+}
+
+/* ============================================================
+   页面：开发者账号（FR-02）
+   ============================================================ */
+function viewDevelopers(){
+  const rows=DEVS.map(d=>{
+    const apps=APPS.filter(a=>a.devId===d.id);
+    return '<tr data-s="'+esc(d.platform+' '+d.name)+'"><td class="stick-l"><div class="rowtitle" style="cursor:pointer" onclick="go(\'developer-detail\',\''+d.id+'\')">'+esc(d.name)+'</div><div class="subtext">创建于 '+d.created+'</div></td>'+
+      '<td>'+platformBadge(d.platform)+'</td>'+
+      '<td class="mono" style="font-size:12px">'+esc(d.apiKey)+'</td>'+
+      '<td><span class="secret"><span class="masked">'+esc(d.secret)+'</span><span class="eye" data-eye="'+esc(d.secretFull)+'" data-label="Secret Key">◉</span></span></td>'+
+      '<td>'+apps.length+'</td><td>'+esc(d.note)+'</td>'+
+      '<td class="stick-r"><div class="cell-actions"><button class="btn sm ghost" onclick="go(\'developer-detail\',\''+d.id+'\')">详情</button>'+
+      '<button class="btn sm" onclick="editDeveloper(\''+d.id+'\')">编辑</button><button class="btn sm danger" onclick="delDeveloper(\''+d.id+'\')">删除</button></div></td></tr>';
+  }).join('');
+  return pageHead('开发者账号','集中维护各平台开发者后台的 apiKey / secret（密文入库，列表脱敏）',
+    '<span class="badge blue">'+DEVS.length+' 个账号</span><button class="btn primary" onclick="editDeveloper()">+ 新建开发者账号</button>',
+    '这一层的 apiKey / secret 是「平台凭据」，用于拼授权链接与换取 token；与「AuthMan API Key」不是一回事。')+
+    notice('secret 与 apiKey <b>加密存储</b>（SEC-01），列表只显示尾部；点 ◉ 查看明文需二次确认并写审计。运营角色看不到本菜单。','info')+
+    card('账号列表','', '<div class="tb-tools">'+searchBox('搜索名称 / 平台…')+'<div class="spacer"></div><span class="cnt" id="cnt-developers" data-total="'+DEVS.length+'">共 '+DEVS.length+' 条</span></div>'+
+      '<div class="card-b tight"><div class="tablewrap"><table><thead><tr><th class="stick-l">开发者账号</th><th>平台</th><th>apiKey</th><th>secret</th><th>引用应用</th><th>备注</th><th class="stick-r">操作</th></tr></thead><tbody id="dev-tbody">'+rows+'</tbody></table></div></div>')+
+    footer();
+}
+function viewDeveloperDetail(){
+  const d=DMAP[state.id];if(!d)return viewNotFound();
+  const apps=APPS.filter(a=>a.devId===d.id);
+  return pageHead(d.name,'开发者账号详情 · '+platformBadge(d.platform),
+    '<button class="btn" onclick="editDeveloper(\''+d.id+'\')">编辑</button><button class="btn" onclick="rotateDevSecret(\''+d.id+'\')">轮换 secret</button>',
+    '删除前会检查引用：仍被应用引用时拒绝并提示引用数。')+
+    card('凭据信息','密文存储，页面仅按需展示','<div class="card-b">'+kv([
+      ['账号 ID','<span class="mono">'+d.id+'</span>'],['平台',platformBadge(d.platform)],['名称',esc(d.name)],
+      ['apiKey','<span class="secret"><span class="masked">'+esc(d.apiKey)+'</span><span class="eye" data-eye="'+esc(d.apiKeyFull)+'" data-label="apiKey">◉</span></span>'],
+      ['secret','<span class="secret"><span class="masked">'+esc(d.secret)+'</span><span class="eye" data-eye="'+esc(d.secretFull)+'" data-label="Secret Key">◉</span></span>'],
+      ['加密方式','<span class="mono">AES-256-GCM · kid=v3</span>'],['备注',esc(d.note)],
+      ['创建时间',d.created],['引用应用',apps.length+' 个']])+'</div>')+
+    card('引用的应用','删除账号前需先解除引用','<div class="card-b tight"><table><thead><tr><th>应用</th><th>App ID</th><th>连接</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
+      (apps.map(a=>'<tr><td>'+esc(a.name)+'</td><td class="mono" style="font-size:12px">'+esc(a.appId)+'</td><td>'+ACCOUNTS.filter(x=>x.appId===a.id).length+'</td><td>'+statusBadge(a.status)+'</td><td><button class="btn sm ghost" onclick="go(\'app-detail\',\''+a.id+'\')">详情</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">未被引用</td></tr>')+
+      '</tbody></table></div>')+footer();
+}
+function editDeveloper(id){
+  const d=id?DMAP[id]:null;
+  openModal((id?'编辑':'新建')+'开发者账号',
+    '<div class="form-grid">'+
+    '<div class="field"><label>平台 *</label><select>'+(d?'<option selected>'+pname(d.platform)+'</option>':PLATFORMS.map(p=>'<option>'+p.display+'</option>').join(''))+'</select></div>'+
+    '<div class="field"><label>名称 *</label><input value="'+esc(d?d.name:'')+'" placeholder="例如：百度营销 · 数据主体"></div>'+
+    '<div class="field"><label>apiKey *</label><input value="'+esc(d?d.apiKeyFull:'')+'" placeholder="平台开发者后台的 apiKey"><div class="hint">加密存储，保存后不回显明文</div></div>'+
+    '<div class="field"><label>secret *</label><input value="'+esc(d?d.secretFull:'')+'" placeholder="8–200 位，不允许前后空格"><div class="hint">8–200 位；保存后不可回显</div></div>'+
+    '<div class="field full"><label>备注</label><textarea placeholder="用途、申请人、到期时间等">'+esc(d?d.note:'')+'</textarea></div>'+
+    '</div>'+notice('凭据字段会写入审计（脱敏后），但审计中永远不出现明文。','info'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'保存开发者账号\')">保存</button>');
+}
+function delDeveloper(id){
+  const d=DMAP[id],n=APPS.filter(a=>a.devId===id).length;
+  if(n>0){openModal('无法删除 · 仍被引用',notice('「'+esc(d.name)+'」仍被 <b>'+n+' 个应用</b>引用，请先迁移或删除这些应用。','danger'),
+    '<button class="btn primary" onclick="closeModal()">知道了</button>');return;}
+  confirmDanger('删除开发者账号',{
+    html:'将删除「'+esc(d.name)+'」。该账号的 apiKey / secret 会一并清除，<b>不可恢复</b>（软删保留 30 天，可在回收站恢复）。',
+    name:d.name,
+    label:'输入账号名称确认',
+    okText:'删除账号',
+    action:'删除开发者账号'
+  });
+}
+function rotateDevSecret(id){
+  const d=DMAP[id];
+  confirmDanger('轮换 secret · 24 小时双值窗口',{
+    html:'将为「'+esc(d.name)+'」生成新 secret。旧值保留 <b>24 小时</b>用于回调兼容，期间换取 token 先试新值、失败再试旧值。轮换期间若刷新失败，日志标注 <span class="mono">rotation_window</span>。',
+    name:'ROTATE',
+    label:'输入 ROTATE 确认（高风险操作）',
+    okText:'轮换 secret',
+    action:'轮换 secret'
+  });
+}
+
+/* ============================================================
+   页面：应用列表（FR-05）
+   ============================================================ */
+function appStatusSummary(app){
+  const accs=ACCOUNTS.filter(a=>a.appId===app.id);
+  const c={正常:0,临期:0,已过期:0,需重新授权:0,未授权:0};
+  accs.forEach(a=>c[accStatus(a)]++);
+  const parts=[];
+  if(c['正常'])parts.push('<span class="badge green">正常 '+c['正常']+'</span>');
+  if(c['临期'])parts.push('<span class="badge amber">临期 '+c['临期']+'</span>');
+  if(c['已过期'])parts.push('<span class="badge red">已过期 '+c['已过期']+'</span>');
+  if(c['需重新授权'])parts.push('<span class="badge red">需重授权 '+c['需重新授权']+'</span>');
+  if(c['未授权'])parts.push('<span class="badge gray">未授权 '+c['未授权']+'</span>');
+  return parts.join(' ')||'<span class="badge gray">暂无授权连接</span>';
+}
+function appNearestExpire(app){
+  const accs=ACCOUNTS.filter(a=>a.appId===app.id&&a.accessExpireAt);
+  if(!accs.length)return null;
+  return Math.min.apply(null,accs.map(a=>a.accessExpireAt));
+}
+function viewApps(){
+  const q=(state.q.apps||'').trim().toLowerCase();
+  const pf=state.f.appPlatform||'all', stf=state.f.appStatus||'all';
+  let list=APPS.filter(a=>{
+    if(pf!=='all'&&a.platform!==pf)return false;
+    if(stf!=='all'&&a.status!==stf)return false;
+    if(q&&(a.name+' '+a.appId+' '+pname(a.platform)).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+  const totalPage=Math.ceil(list.length/state.ps)||1;
+  if(state.pg>totalPage)state.pg=totalPage;
+  const pageList=list.slice((state.pg-1)*state.ps,state.pg*state.ps);
+  const rows=pageList.map(a=>{
+    const tpl=templateOf(a.platform);
+    const ok=a.status==='启用'&&PMAP[a.platform].enabled;
+    const exp=appNearestExpire(a);
+    const ahead=(PMAP[a.platform].ahead||2);
+    const accs=ACCOUNTS.filter(x=>x.appId===a.id);
+    const mine=accs.filter(x=>isAdmin()||x.owners.includes(currentUser().name));
+    return '<tr data-s="'+esc(a.name+' '+a.appId+' '+pname(a.platform))+'">'+
+      '<td class="stick-l"><a class="rowtitle" onclick="go(\'app-detail\',\''+a.id+'\')">'+esc(a.name)+'</a><div class="subtext mono">'+esc(a.appId)+'</div></td>'+
+      '<td>'+platformBadge(a.platform)+'</td>'+
+      '<td>'+accs.length+' 个<div class="subtext">可见 '+mine.length+'</div></td>'+
+      '<td style="min-width:180px">'+appStatusSummary(a)+'</td>'+
+      '<td>'+cdHtml(exp)+'</td>'+
+      '<td>'+cdHtml(exp,ahead)+help('计划刷新倒计时 = access 到期 − 平台刷新提前量（'+ahead+' 小时）− 服务端当前时间；≤0 显示「待刷新」')+'</td>'+
+      '<td><div class="cell-actions">'+
+        '<button class="btn sm" '+(ok?'':'disabled')+' title="'+(ok?'点击时服务端签发新 state，30 分钟内有效且只能用一次':'应用或平台已停用')+'" onclick="copyAuthLink(\''+a.id+'\')">复制</button>'+
+        '<button class="btn sm" '+(ok?'':'disabled')+' title="'+(ok?'新窗口打开 /auth/{platform}?appId=…，由服务端 302':'应用或平台已停用')+'" onclick="openAuthLink(\''+a.id+'\')">打开 ↗</button>'+
+      '</div>'+(ok?'':'<div class="subtext" style="color:var(--red);margin-top:3px">'+(a.status==='停用'?'应用已停用':'平台已停用')+'，请联系管理员</div>')+'</td>'+
+      '<td>'+statusBadge(a.status)+'</td>'+
+      '<td class="stick-r"><div class="cell-actions"><button class="btn sm ghost" onclick="go(\'app-detail\',\''+a.id+'\')">详情</button>'+
+        (isAdmin()?'<button class="btn sm" onclick="editApp(\''+a.id+'\')">编辑</button><button class="btn sm" onclick="refreshApp(\''+a.id+'\')">刷新</button>':'<button class="btn sm" onclick="refreshApp(\''+a.id+'\')">刷新</button>')+
+      '</div></td></tr>';
+  }).join('');
+  return scopeBar()+pageHead('应用列表','每个应用一条授权链接；运营可见全部应用，连接数据仍按负责关系过滤',
+    '<span class="badge violet">'+APPS.length+' 个应用</span>'+(isAdmin()?'<button class="btn primary" onclick="editApp()">+ 新建应用</button>':''),
+    '授权链接不在页面里固化为长字符串：点「复制」时服务端按模板 + 应用配置 + 新签发 state 拼出完整链接。')+
+    notice('「复制」生成的链接 <b>30 分钟内有效且只能使用一次</b>；「打开」走 <span class="mono">/auth/{platform}?appId=</span> 的 302 中转，避免浏览器拦截弹窗。停用应用 / 停用平台时按钮置灰。','info')+
+    card('全部应用','',
+      '<div class="tb-tools">'+searchBox('搜索应用 / App ID…')+
+      '<select onchange="state.f.appPlatform=this.value;state.pg=1;render()"><option value="all">全部平台</option>'+PLATFORMS.map(p=>'<option value="'+p.key+'" '+(pf===p.key?'selected':'')+'>'+p.display+'</option>').join('')+'</select>'+
+      '<select onchange="state.f.appStatus=this.value;state.pg=1;render()"><option value="all">全部状态</option><option '+(stf==='启用'?'selected':'')+'>启用</option><option '+(stf==='停用'?'selected':'')+'>停用</option></select>'+
+      '<div class="spacer"></div><span class="cnt" id="cnt-apps" data-total="'+list.length+'">共 '+list.length+' 条</span></div>'+
+      '<div class="card-b tight"><div class="tablewrap"><table><thead><tr><th class="stick-l">应用</th><th>平台</th><th>连接</th><th>Token 状态</th><th>最近到期'+help('该应用下所有连接中最早的 access 到期时间，用于快速判断先处理哪个应用')+'</th><th>计划刷新'+help('= access 到期 − 刷新提前量 − 服务端时间；≤0 为「待刷新」')+'</th><th>授权链接</th><th>状态</th><th class="stick-r">操作</th></tr></thead><tbody id="app-tbody">'+
+      (rows||'<tr><td colspan="9">'+emptyBox('没有匹配的应用')+'</td></tr>')+'</tbody></table></div>'+pager(list.length)+'</div>')+
+    footer();
+}
+function refreshApp(id){
+  const app=AMAP[id];
+  const accs=ACCOUNTS.filter(a=>a.appId===id).filter(a=>isAdmin()||a.owners.includes(currentUser().name));
+  if(!accs.length){toast('该应用下没有你可见的连接','warn');return;}
+  openModal('手动刷新 · '+esc(app.name),
+    notice('将刷新该应用下 <b>'+accs.length+' 个可见连接</b>。进行中的连接会被跳过（连接级并发锁），不会重复调用平台接口。','info')+
+    '<div class="checks">'+accs.map(a=>'<div class="ck"><span class="st '+(accStatus(a)==='未授权'?'no':'ok')+'">'+(accStatus(a)==='未授权'?'–':'✓')+'</span><div>'+esc(a.userName)+' <span class="fn">'+accStatus(a)+'</span></div></div>').join('')+'</div>',
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'批量刷新 '+esc(app.name)+'\')">开始刷新</button>');
+}
+
+/* ============================================================
+   页面：应用详情
+   ============================================================ */
+function viewAppDetail(){
+  const a=AMAP[state.id];if(!a)return viewNotFound();
+  const tpl=templateOf(a.platform),p=PMAP[a.platform],accs=ACCOUNTS.filter(x=>x.appId===a.id).filter(x=>isAdmin()||x.owners.includes(currentUser().name));
+  const ok=a.status==='启用'&&p.enabled;
+  const checks=authChecks(a);
+  const blocking=checks.some(c=>!c.ok);
+  const sample=buildAuthLink(a,true);
+  return pageHead(a.name,'应用详情 · '+platformBadge(a.platform)+' · '+statusBadge(a.status)+' <span class="tag">'+esc(a.appId)+'</span>',
+    (isAdmin()?'<button class="btn" onclick="editApp(\''+a.id+'\')">编辑应用</button><button class="btn" onclick="refreshApp(\''+a.id+'\')">手动刷新</button><button class="btn danger" onclick="delApp(\''+a.id+'\')">删除</button>':'')+
+    '<button class="btn primary" '+(ok?'':'disabled')+' onclick="copyAuthLink(\''+a.id+'\')">复制授权链接</button>')+
+    (a.status==='停用'||!p.enabled?notice('该应用'+(a.status==='停用'?'已停用':'所属平台已停用')+'：连接不再自动刷新（日志记 <span class="mono">skipped:app_disabled</span>），授权链接置灰不可用。','warn'):'')+
+    '<div class="grid g2">'+
+    card('配置信息','secret 仅管理员 / 超管可见','<div class="card-b">'+kv([
+      ['所属平台',platformBadge(a.platform)],
+      ['开发者账号','<a onclick="go(\'developer-detail\',\''+a.devId+'\')">'+esc(DMAP[a.devId].name)+'</a>'],
+      ['App ID','<span class="mono">'+esc(a.appId)+'</span>'],
+      ['Secret Key',isAdmin()?'<span class="secret"><span class="masked">'+esc(a.secret)+'</span><span class="eye" data-eye="'+esc(a.secretFull)+'" data-label="Secret Key">◉</span></span>'+(a.prev?' <span class="badge amber">双值窗口</span>':''):'—'],
+      ['回调地址','<span class="mono">'+esc(a.redirectUri)+'</span> <button class="btn sm" onclick="copyText(\''+esc(a.redirectUri)+'\',\'回调地址已复制，请填入平台开发者后台\')">复制</button>'],
+      ['Scope','<span class="tag">'+esc(a.scope)+'</span>'],
+      ['状态',statusBadge(a.status)],
+      ['上次轮换',a.rotatedAt+'（旧值保留 24h）']])+'</div>')+
+    card('授权链接（应用级）','一条链接对应一个应用，点复制时实时签发 state',
+      '<div class="card-b">'+
+      '<div class="field"><label>跳转基址（页面里不固化完整链接）</label><div class="linkbox"><span class="txt">'+esc(AUTH_HOST+'/auth/'+a.platform+'?appId='+a.appId)+'</span></div></div>'+
+      '<div class="section-t">参数自检（authman_plan_authorization 同源）</div>'+
+      '<div class="checks">'+checks.map(c=>'<div class="ck"><span class="st '+(c.ok?'ok':'no')+'">'+(c.ok?'✓':'✕')+'</span><div><span class="fn">'+c.field+'</span> — '+esc(c.msg)+'</div></div>').join('')+'</div>'+
+      (blocking?notice('存在不通过的检查项：链接仍会返回，但点了大概率失败，先补齐再发出去。','warn'):'')+
+      '<div class="section-t" style="margin-top:14px">示例（已注入一次性 state，30 分钟有效）</div>'+
+      '<div class="linkbox"><span class="txt mono" style="font-size:11px">'+esc(sample)+'</span></div>'+
+      '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" '+(ok?'':'disabled')+' onclick="copyAuthLink(\''+a.id+'\')">复制（签发新 state）</button>'+
+      '<button class="btn" '+(ok?'':'disabled')+' onclick="openAuthLink(\''+a.id+'\')">新窗口打开 ↗</button>'+
+      '<button class="btn sm" onclick="go(\'auth-result\',\'success\')">预览授权结果页</button></div>'+
+      '<div class="toolbar-hint" style="margin:12px 0 0">state = <span class="mono">base64url(payload).hmac</span>，payload 含 applicationId / nonce / exp / platform；回调校验顺序：签名 → 过期 → nonce 未使用 → 应用启用 → 再换 token。</div></div>')+
+    '</div>'+
+    card('该应用下的连接','共 '+accs.length+' 个（按你的数据范围）',
+      '<div class="card-b tight"><table><thead><tr><th>连接</th><th>广告账户 ID</th><th>状态</th><th>Access 到期</th><th>负责人</th><th>操作</th></tr></thead><tbody>'+
+      (accs.map(x=>'<tr><td><a onclick="go(\'account-detail\',\''+x.id+'\')">'+esc(x.userName)+'</a></td><td class="mono" style="font-size:12px">'+esc(x.userId)+'</td><td>'+statusBadge(accStatus(x))+'</td><td>'+cdHtml(x.accessExpireAt)+'</td><td>'+esc(x.owners.join('、'))+'</td><td><button class="btn sm ghost" onclick="go(\'account-detail\',\''+x.id+'\')">详情</button></td></tr>').join('')||'<tr><td colspan="6">'+emptyBox('该应用下暂无可见连接')+'</td></tr>')+
+      '</tbody></table></div>')+
+    footer();
+}
+function editApp(id){
+  const a=id?AMAP[id]:null;
+  openModal((id?'编辑':'新建')+'应用',
+    '<div class="form-grid">'+
+    '<div class="field"><label>应用名称 *</label><input value="'+esc(a?a.name:'')+'" placeholder="1–50 字，同平台内唯一"><div class="errmsg">同平台内已存在同名应用</div></div>'+
+    '<div class="field"><label>所属平台 *</label><select>'+(a?'<option selected>'+pname(a.platform)+'</option>':PLATFORMS.map(p=>'<option>'+p.display+'</option>').join(''))+'</select><div class="hint">应用直接归属平台，无中间层级</div></div>'+
+    '<div class="field"><label>开发者账号 *</label><select>'+DEVS.map(d=>'<option '+(a&&a.devId===d.id?'selected':'')+'>'+d.name+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>App ID *</label><input value="'+esc(a?a.appId:'')+'" placeholder="1–100 位字母数字下划线"><div class="errmsg">同平台内 appId 已存在（服务端唯一索引兜底）</div></div>'+
+    '<div class="field"><label>Secret Key *</label><input value="'+esc(a?'（密文已保存，如需修改请走轮换）':'')+'" placeholder="8–200 位"><div class="hint">加密存储；保存后不回显明文，修改需走轮换</div></div>'+
+    '<div class="field"><label>Scope *</label><input value="'+esc(a?a.scope:'')+'" placeholder="例如 1007690"><div class="hint">按平台白名单校验</div></div>'+
+    '<div class="field full"><label>回调地址 redirectUri *</label><input value="'+esc(a?a.redirectUri:AUTH_HOST)+'" placeholder="https://..."><div class="hint">必须 https://（内网调试可白名单放行 127.0.0.1）；需与平台后台一致</div><div class="errmsg">必须为合法 https:// 地址</div></div>'+
+    '<div class="field full"><label>状态</label><select><option '+(a&&a.status==='启用'?'selected':'')+'>启用</option><option '+(a&&a.status==='停用'?'selected':'')+'>停用</option></select><div class="hint">停用后其下连接停止自动刷新，授权链接置灰</div></div>'+
+    '</div>'+notice('失焦即校验；提交时定位并聚焦首个错误。前端校验不替代服务端校验（FR-15）。','info'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'保存应用\')">保存</button>',true);
+}
+function delApp(id){
+  const a=AMAP[id],accs=ACCOUNTS.filter(x=>x.appId===id),keys=KEYS.filter(k=>k.platforms==='*'||(Array.isArray(k.platforms)&&k.platforms.includes(a.platform)));
+  confirmDanger('删除应用 · 高风险',{
+    html:'将删除「'+esc(a.name)+'」。<div class="toolbar-hint" style="margin:10px 0 0">影响面：该应用下 <b>'+accs.length+' 个连接</b>；约 <b>'+keys.length+' 个下游 API Key</b> 的平台范围覆盖它；授权链接立即失效。<br>软删保留 5 秒可撤销，30 天内可在回收站恢复。</div>',
+    name:a.name,
+    label:'输入应用名称确认',
+    okText:'删除应用',
+    action:'删除应用 '+a.name
+  });
+}
+
+/* ============================================================
+   页面：连接列表（Integration → Application → Connection）
+   ============================================================ */
+function sortAccounts(arr){
+  const k=state.sort.key,d=state.sort.dir;if(!k||!d)return arr;
+  const val=a=>({name:a.userName,platform:pname(accApi(a).platform),app:accApi(a).name,status:accStatus(a),
+    access:a.accessExpireAt||0,refresh:a.refreshExpireAt||0,owner:a.owners.join(',')}[k]);
+  return arr.slice().sort((x,y)=>{const a=val(x),b=val(y);if(a===b)return 0;return (a>b?1:-1)*d;});
+}
+function viewAccounts(){
+  const q=(state.q.accounts||'').trim().toLowerCase();
+  const pf=state.f.accPlatform||'all',stf=state.f.accStatus||'all';
+  let list=visibleAccounts().filter(a=>{
+    if(pf!=='all'&&accApi(a).platform!==pf)return false;
+    if(stf!=='all'&&accStatus(a)!==stf)return false;
+    if(q&&(a.userName+' '+a.userId+' '+accApi(a).name+' '+pname(accApi(a).platform)).toLowerCase().indexOf(q)<0)return false;
+    return true;
+  });
+  list=sortAccounts(list);
+  const totalPage=Math.ceil(list.length/state.ps)||1;
+  if(state.pg>totalPage)state.pg=totalPage;
+  const slice=list.slice((state.pg-1)*state.ps,state.pg*state.ps);
+  const groups=groupByPlatform(slice);
+  const sortTh=(key,label)=>'<th class="sortable" onclick="setSort(\''+key+'\')">'+label+'<span style="font-size:9px;opacity:.7"> '+(state.sort.key===key?(state.sort.dir>0?'▲':'▼'):'⇅')+'</span></th>';
+  let rows='';
+  groups.forEach(g=>{
+    const all=visibleAccounts().filter(a=>accApi(a).platform===g.platform.key);
+    const cnt={};g.accounts.forEach(a=>cnt[accStatus(a)]=(cnt[accStatus(a)]||0)+1);
+    rows+='<tr class="grouprow"><td colspan="8" class="stick-l"><div class="gt" onclick="state.expand[\''+g.platform.key+'\']=!state.expand[\''+g.platform.key+'\'];render()"><span>'+(state.expand[g.platform.key]===false?'▸':'▾')+'</span>'+platformBadge(g.platform.key)+'<span class="cv">本页 '+g.accounts.length+' 个 · 全平台可见 '+all.length+' 个 · '+Object.keys(cnt).map(k=>k+' '+cnt[k]).join(' / ')+'</span></div></td></tr>';
+    if(state.expand[g.platform.key]===false)return;
+    g.accounts.forEach(a=>{
+      const app=accApi(a),st=accStatus(a),sel=state.sel.has(a.id);
+      rows+='<tr data-s="'+esc(a.userName+' '+a.userId+' '+app.name+' '+pname(app.platform))+'">'+
+        '<td class="stick-l"><div style="display:flex;gap:9px;align-items:flex-start"><input type="checkbox" style="margin-top:4px;accent-color:var(--primary)" '+(sel?'checked':'')+' onchange="toggleSel(\''+a.id+'\',this.checked)">'+
+        '<div><a class="rowtitle" onclick="go(\'account-detail\',\''+a.id+'\')">'+esc(a.userName)+'</a><div class="subtext mono">'+esc(a.userId)+'</div></div></div></td>'+
+        '<td><a onclick="go(\'app-detail\',\''+app.id+'\')">'+esc(app.name)+'</a><div class="subtext mono">'+esc(app.appId)+'</div></td>'+
+        '<td>'+statusBadge(st)+'</td>'+
+        '<td>'+cdHtml(a.accessExpireAt)+'<div class="subtext">'+fmtTime(a.accessExpireAt)+'</div></td>'+
+        '<td>'+cdHtml(a.refreshExpireAt)+'<div class="subtext">'+fmtTime(a.refreshExpireAt)+'</div></td>'+
+        '<td>'+esc(a.owners.join('、'))+'</td>'+
+        '<td class="stick-r"><div class="cell-actions"><button class="btn sm ghost" onclick="go(\'account-detail\',\''+a.id+'\')">详情</button>'+
+        (canRefresh(a)?'<button class="btn sm" onclick="refreshAccount(\''+a.id+'\')">刷新</button>':'<span class="badge outline">无刷新权</span>')+
+        (isAdmin()?'<button class="btn sm" onclick="editAccount(\''+a.id+'\')">编辑</button>':'')+'</div></td></tr>';
+    });
+  });
+  const selBar=state.sel.size?'<div class="tb-tools" style="background:#eff6ff;border-color:#bfdbfe"><b style="font-size:12.5px;color:#1e40af">已选 '+state.sel.size+' 项</b>'+
+    '<button class="btn sm" onclick="batchRefresh()">批量刷新</button><button class="btn sm" onclick="demo(\'批量改负责人\')">批量改负责人</button>'+
+    '<button class="btn sm" onclick="demo(\'导出（默认脱敏）\',\'演示：已生成脱敏文件，含前 4 后 4；含敏感值导出仅超管可用\')">导出（脱敏）</button>'+
+    '<div class="spacer"></div><button class="btn sm ghost" onclick="state.sel=new Set();render()">清空选择</button></div>':'';
+  return scopeBar()+pageHead('连接列表','默认按平台分组；access / refresh 各自独立倒计时，状态由到期时间推导',
+    '<span class="badge violet">'+visibleAccounts().length+' 个连接</span>'+(isAdmin()?'<button class="btn primary" onclick="editAccount()">+ 导入历史连接</button>':''),
+    '运营只看到「负责且已授权」的连接；改 URL 访问他人连接应返回 403（后端强制过滤）。')+
+    card('连接','',
+      '<div class="tb-tools">'+searchBox('搜索连接 / 广告账户 ID / 应用…')+
+      '<select onchange="state.f.accPlatform=this.value;state.pg=1;render()"><option value="all">全部平台</option>'+PLATFORMS.map(p=>'<option value="'+p.key+'" '+(pf===p.key?'selected':'')+'>'+p.display+'</option>').join('')+'</select>'+
+      '<select onchange="state.f.accStatus=this.value;state.pg=1;render()"><option value="all">全部状态</option>'+['正常','临期','已过期','需重新授权','未授权'].map(s=>'<option '+(stf===s?'selected':'')+'>'+s+'</option>').join('')+'</select>'+
+      '<div class="spacer"></div><span class="cnt" id="cnt-accounts" data-total="'+list.length+'">共 '+list.length+' 条</span></div>'+
+      selBar+
+      '<div class="card-b tight"><div class="tablewrap"><table><thead><tr><th class="stick-l" style="width:34px"><input type="checkbox" style="accent-color:var(--primary)" onchange="toggleSelPage(this.checked)"></th>'+
+      sortTh('name','连接')+'<th>应用</th>'+sortTh('status','状态')+sortTh('access','Access 到期')+sortTh('refresh','Refresh 到期')+sortTh('owner','负责人')+'<th class="stick-r">操作</th></tr></thead><tbody id="acc-tbody">'+
+      (rows||'<tr><td colspan="8">'+emptyBox(isOperator()?'没有你负责且已授权的连接':'没有匹配的连接')+'</td></tr>')+'</tbody></table></div>'+pager(list.length)+'</div>')+
+    '<div class="toolbar-hint">列表通用能力：分页 20/50/100、表头排序、首末列固定、批量选择、搜索真实生效、筛选条件可写进 URL（FR-11）。</div>'+
+    footer();
+}
+function toggleSel(id,on){if(on)state.sel.add(id);else state.sel.delete(id);render();}
+function toggleSelPage(on){
+  const start=(state.pg-1)*state.ps;
+  const pageList=visibleAccounts().slice(start,start+state.ps);
+  pageList.forEach(a=>{if(on)state.sel.add(a.id);else state.sel.delete(a.id);});
+  render();
+}
+function batchRefresh(){
+  const ids=[...state.sel];
+  openModal('批量刷新 · 二次确认',
+    notice('将刷新 <b>'+ids.length+' 个连接</b>；无刷新权限或未授权的连接会被跳过，日志记跳过原因。','info')+
+    '<div class="checks">'+ids.map(id=>{const a=CMAP[id];return '<div class="ck"><span class="st '+(canRefresh(a)&&accStatus(a)!=='未授权'?'ok':'no')+'">'+(canRefresh(a)&&accStatus(a)!=='未授权'?'✓':'–')+'</span><div>'+esc(a.userName)+' <span class="fn">'+accStatus(a)+'</span></div></div>';}).join('')+'</div>',
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'批量刷新 '+ids.length+' 个连接\')">确认刷新</button>');
+}
+
+/* ============================================================
+   页面：连接详情
+   ============================================================ */
+function viewAccountDetail(){
+  const a=CMAP[state.id];
+  if(!a)return viewNotFound();
+  if(!inScopeAcc(a))return viewDenied('该连接不在你的数据范围内（运营仅可见「负责且已授权」的连接），后端返回 403，而不是空页面或 404。');
+  const app=accApi(a),p=accPlatform(a),st=accStatus(a);
+  const logs=LOGS.filter(l=>l.accId===a.id).sort((x,y)=>y.time-x.time);
+  const shown=isAdmin()?logs.slice(0,20):logs.slice(0,5);
+  const refreshing=!!state.refreshing[a.id];
+  return pageHead(a.userName,'<span class="mono">'+esc(a.userId)+'</span> · '+platformBadge(p.key)+' · <a onclick="go(\'app-detail\',\''+app.id+'\')">'+esc(app.name)+'</a> · '+statusBadge(st),
+    (canRefresh(a)?'<button class="btn primary" '+(refreshing?'disabled':'')+' onclick="refreshAccount(\''+a.id+'\')">'+(refreshing?'刷新中…':'手动刷新')+'</button>':'')+
+    (isAdmin()?'<button class="btn" onclick="editAccount(\''+a.id+'\')">编辑</button><button class="btn" onclick="assignOwner(\''+a.id+'\')">分配负责人</button><button class="btn danger" onclick="delAccount(\''+a.id+'\')">删除</button>':''))+
+    (st==='需重新授权'?notice('refresh token 已失效，自动刷新无法恢复。请到所属应用复制一条新授权链接，让负责人在平台上重新授权。','danger'):'')+
+    card('连接信息','',kv([
+      ['所属平台',platformBadge(p.key)],['所属应用','<a onclick="go(\'app-detail\',\''+app.id+'\')">'+esc(app.name)+'</a> <span class="tag mono">'+esc(app.appId)+'</span>'],
+      ['广告账户 ID','<span class="mono">'+esc(a.userId)+'</span>'],['负责人',esc(a.owners.join('、'))+(isAdmin()?' <button class="btn sm ghost" onclick="assignOwner(\''+a.id+'\')">修改</button>':'')],
+      ['状态',statusBadge(st)+help('状态由到期时间实时推导：refresh 过期→需重新授权；access 过期→已过期；剩余 ≤ 平台刷新提前量→临期；无 token→未授权')],
+      ['数据范围',esc(scopeOf(a))],
+      ['密码凭据',a.pwd?'<span class="mono">'+esc(a.pwd)+'</span>':'—']]))+
+    card('Token 状态','access 与 refresh 分别展示到期 / 可见性 / 计划刷新','<div class="card-b">'+
+      tokenBox('Access Token',st,a.access,a.accessFull,a.accessExpireAt,p.ahead,canRefresh(a))+
+      tokenBox('Refresh Token',(a.refreshExpireAt&&a.refreshExpireAt>serverNow()?'正常':'已过期'),a.refresh,a.refreshFull,a.refreshExpireAt,null,canRefresh(a))+
+      '<div class="toolbar-hint" style="margin:4px 0 0">连接详情<b>不展示授权链接</b>——授权链接是应用级。请到 <a onclick="go(\'app-detail\',\''+app.id+'\')">所属应用</a> 复制。</div>'+
+      (refreshing?'<div class="notice info" style="margin:12px 0 0"><span class="i">i</span><span>刷新进行中：已持有连接级并发锁，按钮禁用防重复提交。</span></div>':'')+
+      '</div>')+
+    card('刷新记录',isAdmin()?'最近 20 条 · 完整筛选见刷新日志':'最近 5 条只读（运营无日志页入口，仅自己负责的连接可见）',
+      '<div class="card-b tight"><table><thead><tr><th>时间</th><th>触发</th><th>结果</th><th>原因</th><th>操作人</th><th>耗时</th><th>操作</th></tr></thead><tbody>'+
+      (shown.map(l=>'<tr><td class="mono" style="font-size:12px">'+fmtTime(l.time)+'</td><td><span class="tag">'+l.trigger+'</span></td><td>'+statusBadge(l.result)+'</td><td style="font-size:12.5px">'+esc(l.reason)+(l.skip?' <span class="tag">'+SKIP_LABEL[l.skip]+'</span>':'')+'</td><td style="font-size:12.5px">'+esc(l.operator)+'</td><td class="mono" style="font-size:12px">'+l.dur+' ms</td><td><button class="btn sm ghost" onclick="viewLog(\''+l.id+'\')">完整日志</button></td></tr>').join('')||'<tr><td colspan="7">'+emptyBox('暂无刷新记录')+'</td></tr>')+
+      '</tbody></table></div>'+(isAdmin()?'<div class="pager"><span>共 '+logs.length+' 条</span><div class="spacer"></div><button onclick="go(\'logs\')">在刷新日志中筛选</button></div>':''))+
+    footer();
+}
+function tokenBox(title,st,mask,full,expire,ahead,canRef){
+  return '<div class="token-box"><div class="tb-h"><span class="tt">'+title+'</span>'+statusBadge(st)+
+    '<div class="tb-act">'+(canRef&&ahead?'<button class="btn sm" onclick="demo(\'刷新 '+title+'\')">刷新</button>':'')+'</div></div>'+
+    '<div class="secret"><span class="masked">'+esc(mask||'—')+'</span>'+(mask?'<span class="eye" data-eye="'+esc(full||'')+'" data-label="'+title+'">◉</span>':'')+'</div>'+
+    '<div class="token-grid">'+
+      '<div class="token-cell"><div class="lbl">到期时间</div><div class="v" style="font-size:12.5px">'+fmtTime(expire)+'</div></div>'+
+      '<div class="token-cell"><div class="lbl">到期倒计时'+help('= 到期时间 − 服务端当前时间；≤0 显示已过期')+'</div><div class="v">'+cdHtml(expire)+'</div></div>'+
+      '<div class="token-cell"><div class="lbl">计划刷新'+help(ahead?'= 到期时间 − 刷新提前量（'+ahead+' 小时）− 服务端时间；≤0 为「待刷新」':'refresh token 不参与计划刷新，由 access 到期触发')+'</div><div class="v">'+(ahead?cdHtml(expire,ahead):'<span class="countdown unknown">—</span>')+'</div></div>'+
+      '<div class="token-cell"><div class="lbl">提前量</div><div class="v" style="font-size:12.5px">'+(ahead?ahead+' 小时':'—')+'</div></div>'+
+    '</div></div>';
+}
+function refreshAccount(id){
+  const a=CMAP[id];
+  if(!canRefresh(a)){toast('你没有该连接的刷新权限','err');return;}
+  if(accStatus(a)==='未授权'){toast('连接未授权，没有 refresh_token，请先完成授权','warn');return;}
+  if(state.refreshing[id]){toast('刷新进行中，按钮已禁用','warn');return;}
+  state.refreshing[id]=true;render();
+  setTimeout(()=>{
+    state.refreshing[id]=false;
+    if(accStatus(a)==='需重新授权'){toast('刷新失败：refresh token 已失效（platform_invalid_grant），需重新授权','err');}
+    else{a.accessExpireAt=serverNow()+2.4*D;toast('刷新成功：'+a.userName+' 的 access token 已更新，倒计时已刷新');}
+    render();
+  },900);
+}
+function editAccount(id){
+  const a=id?CMAP[id]:null;
+  openModal((id?'编辑':'导入历史连接')+'连接',
+    (id?'':notice('仅用于迁移历史记录。新 Connection 必须由广告账户完成授权后创建。','info'))+'<div class="form-grid">'+
+    '<div class="field"><label>所属应用 *</label><select>'+(a?'<option selected>'+esc(accApi(a).name)+'</option>':APPS.map(x=>'<option>'+x.name+'</option>').join(''))+'</select></div>'+
+    '<div class="field"><label>广告账户 ID *</label><input value="'+esc(a?a.userId:'')+'" placeholder="广告账户 ID"><div class="hint">仅用于迁移历史记录；新连接由授权流程创建</div></div>'+
+    '<div class="field"><label>连接名称 *</label><input value="'+esc(a?a.userName:'')+'" placeholder="便于运营识别的名称"></div>'+
+    '<div class="field full"><label>负责人（可多选）</label><div style="display:flex;gap:14px;flex-wrap:wrap;padding:4px 0">'+
+      USERS.filter(u=>u.role==='operator'&&u.enabled).map(u=>'<label style="display:flex;gap:6px;align-items:center;font-weight:400;font-size:13px"><input type="checkbox" style="width:15px;height:15px;accent-color:var(--primary)" '+(a&&a.owners.includes(u.name)?'checked':'')+'>'+u.name+'</label>').join('')+
+      '</div><div class="hint">多个负责人共同可见（Q19）；运营只看得到自己负责的连接</div></div>'+
+    '<div class="field full"><label>账号密码（仅 360 等非标准 OAuth）</label><input placeholder="密文入库，页面不回显"><div class="hint">密码 MD5 后由 secretKey 派生 AES 密钥加密</div></div>'+
+    '</div>'+notice('新增 / 改负责人 / 删除连接均写审计日志。','info'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'保存连接\')">保存</button>');
+}
+function assignOwner(id){
+  const a=CMAP[id];
+  openModal('分配负责人 · '+esc(a.userName),
+    '<div class="checkline"><input type="checkbox" checked disabled><div><b>'+esc(a.owners.join('、'))+'</b><div class="mini">当前负责人</div></div></div>'+
+    '<div class="section-t">可选负责人</div>'+
+    USERS.filter(u=>u.role==='operator').map(u=>'<div class="checkline"><input type="checkbox" '+(a.owners.includes(u.name)?'checked':'')+'><div>'+esc(u.name)+'<div class="mini">'+(u.enabled?'启用':'已禁用')+' · 负责 '+ACCOUNTS.filter(x=>x.owners.includes(u.name)).length+' 个连接</div></div></div>').join('')+
+    notice('负责人变更会立即改变数据范围，写审计日志（改前 / 改后）。','info'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'保存负责人\')">保存</button>');
+}
+function delAccount(id){
+  const a=CMAP[id];
+  confirmDanger('删除连接 · 高风险',{
+    html:'将删除「'+esc(a.userName)+'」（'+esc(a.userId)+'）。该连接的 token 会被清除，下游若正在使用会立即失效。<b>软删保留 5 秒可撤销</b>，30 天内可在回收站恢复。',
+    name:a.userName,label:'输入连接名称确认',okText:'删除连接',action:'删除连接'
+  });
+}
+
+/* ============================================================
+   页面：授权链接模板
+   ============================================================ */
+function viewTemplates(){
+  const rows=TEMPLATES.map(t=>'<tr data-s="'+esc(pname(t.platform)+' '+t.authUrl)+'"><td class="stick-l"><div class="rowtitle" style="cursor:pointer" onclick="go(\'template-detail\',\''+t.id+'\')">'+pname(t.platform)+'</div><div class="subtext">每平台一份模板</div></td>'+
+    '<td class="mono" style="font-size:11.5px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(t.authUrl)+'</td>'+
+    '<td>'+t.params.length+' 个</td><td>'+t.method+' · '+t.encode+'</td><td>'+statusBadge(t.status)+'</td>'+
+    '<td class="stick-r"><div class="cell-actions"><button class="btn sm ghost" onclick="go(\'template-detail\',\''+t.id+'\')">详情</button><button class="btn sm" onclick="editTemplate(\''+t.id+'\')">编辑</button></div></td></tr>').join('');
+  return pageHead('授权链接模板','按平台维护拼接规则，应用授权链接由「模板 + 应用配置 + 服务端签发的 state」生成',
+    '<span class="badge blue">'+TEMPLATES.length+' 个模板</span><button class="btn primary" onclick="editTemplate()">+ 新建模板</button>')+
+    notice('新增 Integration只改配置即可产出可用链接（FR-04）；<b>state 不再由模板自由拼</b>，模板只声明参数位置，值由服务端签发（FR-17）。','info')+
+    card('模板列表','','<div class="tb-tools">'+searchBox('搜索平台…')+'<div class="spacer"></div><span class="cnt" id="cnt-templates" data-total="'+TEMPLATES.length+'">共 '+TEMPLATES.length+' 条</span></div>'+
+      '<div class="card-b tight"><div class="tablewrap"><table><thead><tr><th class="stick-l">平台</th><th>授权页 URL</th><th>参数</th><th>方法 / 编码</th><th>状态</th><th class="stick-r">操作</th></tr></thead><tbody id="tpl-tbody">'+rows+'</tbody></table></div></div>')+
+    footer();
+}
+function viewTemplateDetail(){
+  const t=TEMPLATES.find(x=>x.id===state.id);if(!t)return viewNotFound();
+  const preview=t.authUrl+'?'+t.params.map(p=>p.n+'='+encodeURIComponent(p.src==='fixed'?p.v:(p.src==='runtime.state'?'PREVIEW_STATE':(p.src==='application.appId'?'demo_app_190023':(p.src==='application.redirectUri'?AUTH_HOST+'/auth/'+t.platform:'1007690'))))).join('&');
+  return pageHead(pname(t.platform)+' · 授权链接模板','拼接规则与预览 · '+statusBadge(t.status),
+    '<button class="btn" onclick="editTemplate(\''+t.id+'\')">编辑模板</button><button class="btn primary" onclick="demo(\'预览生成链接\',\'演示：已用假数据生成示例链接，未写 state 表\')">预览生成链接</button>')+
+    card('基本信息','',kv([['平台',platformBadge(t.platform)],['授权页 URL','<span class="mono">'+esc(t.authUrl)+'</span>'],['方法 / 编码',t.method+' · '+t.encode],['状态',statusBadge(t.status)]]))+
+    card('参数规则','来源四类：fixed / application.&lt;field&gt; / runtime.state / env.&lt;name&gt;',
+      '<div class="card-b tight"><table><thead><tr><th>参数名</th><th>来源</th><th>固定值 / 默认</th><th>必填</th></tr></thead><tbody>'+
+      t.params.map(p=>'<tr><td class="mono">'+p.n+'</td><td><span class="tag">'+p.src+'</span></td><td>'+(p.v||'—')+'</td><td>'+(p.req?'<span class="badge red">必填</span>':'<span class="badge gray">可选</span>')+'</td></tr>').join('')+
+      '</tbody></table></div>')+
+    card('预览（假数据，不写 state 表）','', '<div class="card-b"><div class="linkbox"><span class="txt mono" style="font-size:11px">'+esc(preview)+'</span></div>'+
+      '<div class="toolbar-hint" style="margin:12px 0 0">缺少必填参数时，预览与列表复制都会给出明确缺参提示，<b>不产出半截链接</b>。参数值一律 URL 编码，redirectUri 中的 <span class="mono">https://</span> 不被二次编码。</div></div>')+
+    footer();
+}
+function editTemplate(id){
+  const t=id?TEMPLATES.find(x=>x.id===id):null;
+  openModal((id?'编辑':'新建')+'授权链接模板',
+    '<div class="form-grid">'+
+    '<div class="field"><label>平台 *</label><select>'+(t?'<option selected>'+pname(t.platform)+'</option>':PLATFORMS.map(p=>'<option>'+p.display+'</option>').join(''))+'</select></div>'+
+    '<div class="field"><label>编码方式</label><select><option>urlencode</option><option>none</option></select></div>'+
+    '<div class="field full"><label>授权页 URL *</label><input value="'+esc(t?t.authUrl:'')+'" placeholder="https://..."></div>'+
+    '</div><div class="section-t">参数规则</div>'+
+    '<div class="card-b tight" style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px">'+
+      (t?t.params:[]).map(p=>'<div class="kv-editor"><div class="kv-row"><input value="'+p.n+'"><input value="'+p.src+'"><button onclick="this.parentNode.remove()">×</button></div></div>').join('')||'<div class="mini">暂无参数，点下面添加</div>'+
+    '</div><button class="btn sm" onclick="toast(\'演示：已添加一行参数规则\',\'warn\')">+ 添加参数</button>'+
+    notice('state 参数只能声明位置（source=runtime.state），值由服务端签发，不要在模板里写死。','warn'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'保存模板\')">保存</button>',true);
+}
+
+/* ============================================================
+   页面：刷新日志（FR-08）
+   ============================================================ */
+function viewLogs(){
+  const lf=state.f.logAcc||'all',pf=state.f.logPlatform||'all',rf=state.f.logResult||'all',tf=state.f.logTrigger||'all';
+  let list=visibleLogs();
+  if(lf!=='all')list=list.filter(l=>l.accId===lf);
+  if(pf!=='all')list=list.filter(l=>accApi(CMAP[l.accId]).platform===pf);
+  if(rf!=='all')list=list.filter(l=>l.result===rf);
+  if(tf!=='all')list=list.filter(l=>l.trigger===tf);
+  const totalPage=Math.ceil(list.length/state.ps)||1;if(state.pg>totalPage)state.pg=totalPage;
+  const slice=list.slice((state.pg-1)*state.ps,state.pg*state.ps);
+  const rows=slice.map(l=>{
+    const a=CMAP[l.accId],app=accApi(a),p=accPlatform(a);
+    return '<tr data-s="'+esc(a.userName+' '+app.name+' '+pname(p.key)+' '+l.result+' '+l.reason)+'"><td class="mono stick-l" style="font-size:12px">'+fmtTime(l.time,true)+'</td>'+
+      '<td>'+platformBadge(p.key)+'</td><td>'+esc(app.name)+'</td><td><a onclick="go(\'account-detail\',\''+a.id+'\')">'+esc(a.userName)+'</a></td>'+
+      '<td><span class="tag">'+l.trigger+'</span></td><td>'+statusBadge(l.result)+'</td>'+
+      '<td style="font-size:12.5px;max-width:280px">'+esc(l.reason)+(l.skip?' <span class="tag">'+SKIP_LABEL[l.skip]+'</span>':'')+'</td>'+
+      '<td class="mono" style="font-size:12px">'+l.dur+' ms</td><td class="mono" style="font-size:11.5px;color:var(--muted)">'+l.trace+'</td>'+
+      '<td class="stick-r"><button class="btn sm primary" onclick="viewLog(\''+l.id+'\')">完整日志</button></td></tr>';
+  }).join('');
+  const accOpts='<option value="all">全部连接</option>'+visibleAccounts().map(a=>'<option value="'+a.id+'" '+(lf===a.id?'selected':'')+'>'+esc(a.userName)+'</option>').join('');
+  return scopeBar()+pageHead('刷新日志','每次刷新（成功 / 失败 / 跳过）都持久化一条，保留 90 天',
+    '<span class="badge blue">'+list.length+' 条</span><button class="btn" onclick="demo(\'导出日志（脱敏）\')">导出（脱敏）</button>',
+    '跳过原因枚举：locked / app_disabled / no_refresh_token / needs_reauth / backoff；每条都带 duration_ms 与 trace_id。')+
+    card('日志','按时间倒序',
+      '<div class="tb-tools"><select onchange="state.f.logAcc=this.value;state.pg=1;render()">'+accOpts+'</select>'+
+      '<select onchange="state.f.logPlatform=this.value;state.pg=1;render()"><option value="all">全部平台</option>'+PLATFORMS.map(p=>'<option value="'+p.key+'" '+(pf===p.key?'selected':'')+'>'+p.display+'</option>').join('')+'</select>'+
+      '<select onchange="state.f.logTrigger=this.value;state.pg=1;render()"><option value="all">全部触发方式</option>'+['定时','手动','API','MCP'].map(t=>'<option '+(tf===t?'selected':'')+'>'+t+'</option>').join('')+'</select>'+
+      '<select onchange="state.f.logResult=this.value;state.pg=1;render()"><option value="all">全部结果</option>'+['成功','失败','跳过'].map(r=>'<option '+(rf===r?'selected':'')+'>'+r+'</option>').join('')+'</select>'+
+      searchBox('搜索连接 / 应用 / 原因…')+'<div class="spacer"></div><span class="cnt" id="cnt-logs" data-total="'+list.length+'">共 '+list.length+' 条</span></div>'+
+      '<div class="card-b tight"><div class="tablewrap"><table><thead><tr><th class="stick-l">时间</th><th>平台</th><th>应用</th><th>连接</th><th>触发</th><th>结果</th><th>原因</th><th>耗时</th><th>trace_id</th><th class="stick-r">操作</th></tr></thead><tbody id="log-tbody">'+
+      (rows||'<tr><td colspan="10">'+emptyBox('没有匹配的日志')+'</td></tr>')+'</tbody></table></div>'+pager(list.length)+'</div>')+
+    footer();
+}
+function visibleLogs(){
+  if(isAdmin())return LOGS;
+  const ids=visibleAccounts().map(a=>a.id);
+  return LOGS.filter(l=>ids.indexOf(l.accId)>=0).slice(0,5);
+}
+function viewLog(id){
+  const l=LMAP[id];if(!l)return;
+  const a=CMAP[l.accId],app=accApi(a),p=accPlatform(a);
+  const full={id:l.id,created_at:fmtTime(l.time,true),platform:p.key,application:{id:app.id,name:app.name,appId:app.appId},
+    account:{id:a.id,userId:a.userId,userName:a.userName},trigger:l.trigger,result:l.result,reason:l.reason,
+    skip_reason:l.skip,operator:l.operator,duration_ms:l.dur,trace_id:l.trace,detail:l.raw};
+  openModal('完整日志 · '+l.id,
+    '<div class="resp-head">'+statusBadge(l.result)+'<span class="meta">'+l.trigger+' · '+l.dur+' ms · '+esc(l.trace)+'</span></div>'+
+    kv([['时间',fmtTime(l.time,true)],['平台 / 应用',pname(p.key)+' · '+esc(app.name)],['连接','<a onclick="closeModal();go(\'account-detail\',\''+a.id+'\')">'+esc(a.userName)+'</a>'],
+      ['原因',esc(l.reason)+(l.skip?' <span class="tag">'+SKIP_LABEL[l.skip]+'</span>':'')]])+
+    '<div class="section-t" style="margin-top:14px">平台原始响应（白名单字段，已脱敏，不含完整 body / 不含 token）</div>'+
+    '<div class="log-raw">'+esc(JSON.stringify(full,null,2))+'</div>',
+    '<button class="btn" onclick="demo(\'导出该条日志\')">导出 JSON</button><button class="btn primary" onclick="closeModal()">完成</button>',true);
+}
+
+/* ============================================================
+   页面：审计日志（FR-19）
+   ============================================================ */
+function viewAudit(){
+  const af=state.f.auditActor||'all',rf=state.f.auditRes||'all',gf=state.f.auditResult||'all';
+  let list=AUDITS.slice();
+  if(!isSuper())list=list.filter(g=>g.actorType!=='system');
+  if(af!=='all')list=list.filter(g=>g.actorType===af);
+  if(rf!=='all')list=list.filter(g=>g.resType===rf);
+  if(gf!=='all')list=list.filter(g=>g.result===gf);
+  const totalPage=Math.ceil(list.length/state.ps)||1;if(state.pg>totalPage)state.pg=totalPage;
+  const slice=list.slice((state.pg-1)*state.ps,state.pg*state.ps);
+  const actorBadge=t=>t==='mcp'?badge('MCP','violet'):t==='system'?badge('系统','gray'):badge('用户','blue');
+  const rows=slice.map(g=>'<tr data-s="'+esc(g.actor+' '+g.action+' '+g.resName+' '+g.result)+'"><td class="mono stick-l" style="font-size:12px">'+fmtTime(g.time,true)+'</td>'+
+    '<td>'+actorBadge(g.actorType)+'<div class="subtext">'+esc(g.actor)+'</div>'+(g.onBehalf?'<div class="subtext">代表 '+esc(g.onBehalf)+'</div>':'')+'</td>'+
+    '<td class="mono" style="font-size:12px">'+esc(g.action)+'</td>'+
+    '<td><span class="tag">'+esc(g.resType)+'</span><div class="subtext">'+esc(g.resName)+'</div></td>'+
+    '<td>'+statusBadge(g.result)+'</td><td class="mono" style="font-size:11.5px">'+esc(g.ip)+'</td>'+
+    '<td class="mono" style="font-size:11px;color:var(--muted)">'+esc(g.trace)+'</td>'+
+    '<td class="stick-r"><button class="btn sm ghost" onclick="viewAudit(\''+g.id+'\')">详情</button></td></tr>').join('');
+  return scopeBar()+pageHead('审计日志','一切写操作留痕：谁、何时、从哪、改了什么（脱敏），只追加不可改删',
+    isSuper()?'<span class="badge violet">'+AUDITS.length+' 条</span><button class="btn" onclick="exportAudit()">导出（脱敏）</button>'
+      :'<span class="badge outline">仅自己及自己管理的资源</span>',
+    '保留 180 天；审计日志没有任何写接口（除系统内部追加）；删除超管与清空审计属「极高风险」，页面禁止。')+
+    (isSuper()?'':notice('管理员可见范围受限：仅自己及自己管理的资源（Q22）。导出审计仅超管可用。','warn'))+
+    card('审计记录','',
+      '<div class="tb-tools"><select onchange="state.f.auditActor=this.value;state.pg=1;render()"><option value="all">全部操作人类型</option><option value="user" '+(af==='user'?'selected':'')+'>用户</option><option value="mcp" '+(af==='mcp'?'selected':'')+'>MCP / AI</option>'+(isSuper()?'<option value="system" '+(af==='system'?'selected':'')+'>系统</option>':'')+'</select>'+
+      '<select onchange="state.f.auditRes=this.value;state.pg=1;render()"><option value="all">全部资源</option>'+['application','developer_account','api_key','connection','user','refresh_log'].map(r=>'<option value="'+r+'" '+(rf===r?'selected':'')+'>'+r+'</option>').join('')+'</select>'+
+      '<select onchange="state.f.auditResult=this.value;state.pg=1;render()"><option value="all">全部结果</option><option '+(gf==='成功'?'selected':'')+'>成功</option><option '+(gf==='失败'?'selected':'')+'>失败</option><option '+(gf==='拒绝'?'selected':'')+'>拒绝</option></select>'+
+      searchBox('搜索动作 / 资源 / 操作人…')+'<div class="spacer"></div><span class="cnt" id="cnt-audit" data-total="'+list.length+'">共 '+list.length+' 条</span></div>'+
+      '<div class="card-b tight"><div class="tablewrap"><table><thead><tr><th class="stick-l">时间</th><th>操作人 / 代表谁</th><th>动作</th><th>资源</th><th>结果</th><th>来源 IP</th><th>trace_id</th><th class="stick-r">操作</th></tr></thead><tbody id="audit-tbody">'+
+      (rows||'<tr><td colspan="8">'+emptyBox('没有匹配的审计记录')+'</td></tr>')+'</tbody></table></div>'+pager(list.length)+'</div>')+
+    footer();
+}
+function viewAudit(id){
+  const g=GMAP[id];if(!g)return;
+  const before=g.before?JSON.stringify(g.before,null,2):'—（无变更前快照）';
+  const after=g.after?JSON.stringify(g.after,null,2):'—';
+  openModal('审计详情 · '+esc(g.action),
+    kv([['时间',fmtTime(g.time,true)],['操作人',esc(g.actor)+' '+badge(g.actorType==='mcp'?'MCP':g.actorType==='system'?'系统':'用户',g.actorType==='mcp'?'violet':g.actorType==='system'?'gray':'blue')],
+      ['代表谁',g.onBehalf?esc(g.onBehalf):'—（Key 未绑定用户）'],['来源 IP / UA',esc(g.ip)+' · <span class="mono" style="font-size:11.5px">'+esc(g.ua)+'</span>'],
+      ['资源',esc(g.resType)+' / '+esc(g.resName)],['结果',statusBadge(g.result)+(g.code?' <span class="tag mono">'+esc(g.code)+'</span>':'')],
+      ['trace_id','<span class="mono">'+esc(g.trace)+'</span>']])+
+    (g.actorType==='mcp'?'<div class="section-t" style="margin-top:14px">MCP 调用上下文</div>'+kv([['工具', '<span class="mono">'+esc(g.tool)+'</span>'],['客户端',esc(g.client)],['会话', '<span class="mono">'+esc(g.sess)+'</span>'],['参数摘要','<span class="mono" style="font-size:11.5px">'+esc(g.digest)+'</span>']]):'')+
+    '<div class="section-t" style="margin-top:14px">变更前后（敏感字段已脱敏）</div>'+
+    '<div class="diff"><div class="box"><span class="lb">BEFORE</span>'+esc(before)+'</div><div class="box after"><span class="lb">AFTER</span>'+esc(after)+'</div></div>'+
+    (g.note?'<div class="toolbar-hint" style="margin:12px 0 0">'+esc(g.note)+'</div>':''),
+    '<button class="btn" onclick="closeModal()">关闭</button><button class="btn primary" onclick="demo(\'跳转关联资源\')">跳转关联资源</button>',true);
+}
+function exportAudit(){
+  confirmDanger('导出审计日志 · 脱敏',{
+    html:'将导出当前筛选结果的脱敏副本（不含 password / secretKey / 完整 token）。导出动作本身会写审计。',
+    name:'EXPORT',label:'输入 EXPORT 确认',okText:'导出',action:'导出审计日志'
+  });
+}
+
+/* ============================================================
+   页面：API Key 管理（FR-09）
+   ============================================================ */
+function keyScopeText(k){
+  const pf=k.platforms==='*'?'platform:*':k.platforms.map(p=>pname(p)).join(',');
+  const ops=[].concat(k.ops||[],k.mdmScopes||[]);
+  return {pf,ops};
+}
+function keyVisibleSummary(k){
+  let accs=ACCOUNTS.filter(a=>k.platforms==='*'||(Array.isArray(k.platforms)&&k.platforms.indexOf(accApi(a).platform)>=0));
+  if(k.boundUser){const u=UMAP[k.boundUser];accs=accs.filter(a=>a.owners.includes(u.name)&&accStatus(a)!=='未授权');}
+  const apps=new Set(accs.map(a=>a.appId));
+  const byPf={};accs.forEach(a=>{const p=pname(accApi(a).platform);byPf[p]=(byPf[p]||0)+1;});
+  return {accs,apps:apps.size,byPf};
+}
+function isHighRisk(k){return !k.boundUser&&k.platforms==='*';}
+function viewApiKeys(){
+  const rows=KEYS.map(k=>{
+    const s=keyScopeText(k),vis=keyVisibleSummary(k);
+    return '<tr data-s="'+esc(k.name+' '+k.prefix)+'"><td class="stick-l"><a class="rowtitle" onclick="go(\'apikey-detail\',\''+k.id+'\')">'+esc(k.name)+'</a>'+
+      '<div class="subtext">创建于 '+k.createdAt+(k.boundUser?' · 绑定 '+esc(UMAP[k.boundUser].name):' · 系统级')+'</div></td>'+
+      '<td class="mono" style="font-size:12px">'+esc(k.prefix)+'</td>'+
+      '<td><div class="chips"><span class="chip">'+esc(s.pf)+'</span>'+s.ops.map(o=>'<span class="chip'+(o.indexOf('mcp:')===0?' mcp':'')+'">'+o+'</span>').join('')+'</div>'+
+        '<div class="subtext">可见 '+vis.accs.length+' 个连接</div></td>'+
+      '<td>'+(k.boundUser?'<span class="badge blue">'+esc(UMAP[k.boundUser].name)+'</span>':'<span class="badge outline">未绑定</span>')+'</td>'+
+      '<td>'+(k.mcp?'<span class="badge violet">已开启</span>':'<span class="badge gray">关闭</span>')+'</td>'+
+      '<td>'+statusBadge(k.status)+'</td>'+
+      '<td style="font-size:12px">'+esc(k.lastUsedAt)+'<div class="subtext mono">'+esc(k.lastIp)+'</div></td>'+
+      '<td class="stick-r"><div class="cell-actions">'+
+        (isSuper()&&isHighRisk(k)?'<span class="badge red" title="未绑定用户且 scope=platform:*">高风险</span>':'')+
+        '<button class="btn sm ghost" onclick="go(\'apikey-detail\',\''+k.id+'\')">详情</button>'+
+        '<button class="btn sm" onclick="toggleKey(\''+k.id+'\')">'+(k.status==='启用'?'禁用':'启用')+'</button></div></td></tr>';
+  }).join('');
+  return pageHead('API Key 管理','AuthMan 自签发，下游调用 API / AI 客户端接 MCP 时鉴权；完整 Key 仅创建时显示一次',
+    '<span class="badge blue">'+KEYS.length+' 个</span><button class="btn primary" onclick="createKey()">+ 生成 Key</button>',
+    'scope 表达「能看哪些平台/应用、能做哪些动作」，绑定用户表达「代表谁」；数据范围 = scope ∩ 该用户可见范围。')+
+    notice('两类 apiKey 不要混：本页是 <b>AuthMan API Key</b>（给下游/给 AI 用）；开发者账号里的 apiKey/secret 是 <b>平台凭据</b>（拼授权链接、换 token 用）。','info')+
+    card('Key 列表','','<div class="tb-tools">'+searchBox('搜索 Key 名称…')+'<div class="spacer"></div><span class="cnt" id="cnt-apikeys" data-total="'+KEYS.length+'">共 '+KEYS.length+' 条</span></div>'+
+      '<div class="card-b tight"><div class="tablewrap"><table><thead><tr><th class="stick-l">名称 / 用途</th><th>Key</th><th>Scope</th><th>绑定用户</th><th>MCP</th><th>状态</th><th>最近使用</th><th class="stick-r">操作</th></tr></thead><tbody id="key-tbody">'+rows+'</tbody></table></div></div>')+
+    footer();
+}
+function toggleKey(id){
+  const k=KMAP[id];
+  if(k.status==='启用'){
+    openModal('禁用 Key · 二次确认',notice('禁用后 <b>≤10 秒</b> 生效（权限缓存 TTL 上限），所有用该 Key 的下游与 MCP 会话将收到 <span class="mono">401</span>。','warn'),'<button class="btn" onclick="closeModal()">取消</button><button class="btn danger" onclick="demo(\'禁用 Key '+esc(k.name)+'\')">确认禁用</button>');
+  }else demo('启用 Key '+k.name);
+}
+function createKey(){
+  const ops=['token:read','token:read_refresh','token:refresh','token:check'];
+  const mcp=['mcp:read','mcp:refresh','mcp:proxy','mcp:token'];
+  openModal('生成 API Key',
+    '<div class="form-grid">'+
+    '<div class="field"><label>名称 / 用途 *</label><input placeholder="1–50 字，唯一，例如：官网数据聚合服务"></div>'+
+    '<div class="field"><label>前缀类型</label><select><option>ak_live_（生产）</option><option>ak_test_（测试）</option></select></div>'+
+    '<div class="field"><label>数据范围 · 平台</label><select><option value="*">platform:*（全部平台）</option><option>platform:baidu,xiaohongshu</option>'+PLATFORMS.map(p=>'<option>platform:'+p.key+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label>数据范围 · 应用</label><input value="app:*" placeholder="app:* 或 appIds"><div class="hint">只能收窄，不能越过平台的可见范围</div></div>'+
+    '</div>'+
+    '<div class="section-t">操作范围</div><div class="chkbox">'+ops.map((o,i)=>'<div class="checkline"><input type="checkbox" '+(i===0?'checked':'')+'><div><span class="mono">'+o+'</span><div class="mini">'+(o==='token:read'?'取 token（默认字段白名单）':o==='token:read_refresh'?'额外可读 refresh_token':o==='token:refresh'?'可调刷新接口':'可调 /v1/check 巡检')+'</div></div></div>').join('')+'</div>'+
+    '<div class="section-t">MCP 专用 scope（另需勾选 MCP 开关）</div><div class="chkbox">'+mcp.map((o,i)=>'<div class="checkline"><input type="checkbox" '+(i===0?'':'')+'><div><span class="mono">'+o+'</span><div class="mini">'+(o==='mcp:read'?'只读工具（whoami / overview / 列表 / 计划授权）':o==='mcp:refresh'?'单连接刷新（10 分钟最多 3 次）':'取 token 明文，还需服务端开关 + purpose')+'</div></div></div>').join('')+'</div>'+
+    '<div class="form-grid" style="margin-top:4px">'+
+    '<div class="field"><label>绑定用户（可选，创建后不可改）</label><select id="key-bound"><option value="">不绑定 · 系统级</option>'+USERS.filter(u=>u.enabled).map(u=>'<option value="'+u.id+'">'+u.name+'（'+ROLES[u.role].label+'）</option>').join('')+'</select><div class="hint">绑定后范围 = scope ∩ 该用户可见范围；运营离职禁用即 Key 失效</div></div>'+
+    '<div class="field"><label>IP 白名单</label><input placeholder="CIDR，逗号分隔；空 = 不限"></div>'+
+    '<div class="field"><label>有效期</label><input type="date" placeholder="默认永不过期"><div class="hint">到期前 7 天告警</div></div>'+
+    '<div class="field"><label>限流</label><input value="60 req/min · 突发 20" disabled></div>'+
+    '</div>'+
+    notice('创建成功后完整 Key 只显示一次，离开页面无法再取，只能轮换。','warn'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="showNewKey()">生成</button>',true);
+}
+function showNewKey(){
+  const full='ak_live_'+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10);
+  openModal('Key 已生成 · 仅此一次可见',
+    notice('请立即复制并交付。页面关闭后无法再次查看完整 Key（后台只存哈希）。','warn')+
+    '<div class="linkbox"><span class="txt mono">'+esc(full)+'</span><button class="btn sm primary" onclick="copyText(\''+esc(full)+'\',\'API Key 已复制\')">复制</button></div>'+
+    '<div class="toolbar-hint" style="margin:12px 0 0">这条 Key 的审计、限流、IP 白名单从现在开始生效；若用于 MCP，记得在详情页打开 <b>MCP 开关</b>。</div>',
+    '<button class="btn primary" onclick="closeModal();toast(\'演示：Key 已创建（未落库）\')">完成</button>');
+}
+
+/* ============================================================
+   页面：API Key 详情 + MCP 接入区块（FR-24.9）
+   ============================================================ */
+function viewApiKeyDetail(){
+  const k=KMAP[state.id];if(!k)return viewNotFound();
+  const vis=keyVisibleSummary(k),s=keyScopeText(k);
+  const tab=state.tab||'http';
+  const cfg=tab==='http'
+    ? '{\n  "mcpServers": {\n    "authman": {\n      "type": "http",\n      "url": "https://authman.example.com/mcp",\n      "headers": { "Authorization": "Bearer '+k.full+'..." }\n    }\n  }\n}'
+    : '{\n  "mcpServers": {\n    "authman": {\n      "command": "python",\n      "args": ["-m", "app.mcp.stdio"],\n      "env": { "AUTHMAN_MCP_KEY": "'+k.full+'..." }\n    }\n  }\n}';
+  const calls=MCP_CALLS.slice(0,10);
+  return pageHead(k.name,'API Key 详情 · '+(k.boundUser?'绑定 '+esc(UMAP[k.boundUser].name):'系统级（未绑定）')+' · '+statusBadge(k.status),
+    '<button class="btn" onclick="rotateKey(\''+k.id+'\')">轮换</button><button class="btn '+(k.status==='启用'?'danger':'')+'" onclick="toggleKey(\''+k.id+'\')">'+(k.status==='启用'?'禁用':'启用')+'</button>'+
+    '<button class="btn primary" onclick="demo(\'保存 Key 配置\')">保存配置</button>')+
+    (isSuper()&&isHighRisk(k)?notice('高风险 Key：未绑定用户且 scope=<span class="mono">platform:*</span>，可读全量连接。建议绑定用户或收窄 scope，并必配 IP 白名单。','danger'):'')+
+    '<div class="grid g2">'+
+    card('Key 信息','完整值只在创建时显示一次','<div class="card-b">'+kv([
+      ['Key（脱敏）','<span class="secret"><span class="masked">'+esc(k.prefix)+'</span><span class="eye" data-eye="'+esc(k.full)+'" data-label="API Key">◉</span></span>'],
+      ['状态',statusBadge(k.status)],
+      ['绑定用户',k.boundUser?'<span class="badge blue">'+esc(UMAP[k.boundUser].name)+'</span> <span class="mini">（创建后不可改绑）</span>':'<span class="badge outline">未绑定 · 系统级</span>'],
+      ['Scope · 数据','<span class="chip">'+esc(s.pf)+'</span>'],
+      ['Scope · 操作','<div class="chips">'+(s.ops.length?s.ops.map(o=>'<span class="chip'+(o.indexOf('mcp:')===0?' mcp':'')+'">'+o+'</span>').join(''):'<span class="mini">—</span>')+'</div>'],
+      ['IP 白名单',k.ips.length?'<span class="mono" style="font-size:12px">'+esc(k.ips.join(', '))+'</span>':'不限'],
+      ['有效期',k.expireAt?fmtTime(k.expireAt):'永不过期'],
+      ['限流',k.rate+' req/min · 突发 '+k.burst],
+      ['创建时间',k.createdAt],
+      ['最近使用',esc(k.lastUsedAt)+' · <span class="mono" style="font-size:11.5px">'+esc(k.lastIp)+'</span>']])+'</div>')+
+    card('实际可见范围','scope ∩ 绑定用户可见范围（与后台页面同一过滤函数）',
+      '<div class="card-b"><div style="font-size:22px;font-weight:750;letter-spacing:-.5px">'+vis.accs.length+' <span style="font-size:13px;font-weight:500;color:var(--muted)">个连接 · '+vis.apps+' 个应用</span></div>'+
+      '<div class="legend" style="margin-top:8px">'+(Object.keys(vis.byPf).length?Object.keys(vis.byPf).map(p=>'<span><i style="background:var(--primary)"></i>'+p+' '+vis.byPf[p]+'</span>').join(''):'<span>无可见连接</span>')+'</div>'+
+      '<div class="field" style="margin-top:14px"><label>绑定用户（选中后实时预览可见范围）</label>'+
+      '<select onchange="previewBound(this.value)"><option value="">不绑定 · 按 scope 取全量</option>'+USERS.filter(u=>u.enabled).map(u=>'<option value="'+u.id+'" '+(k.boundUser===u.id?'selected':'')+'>'+u.name+'（'+ROLES[u.role].label+'）</option>').join('')+'</select>'+
+      '<div class="hint" id="bound-preview">'+(k.boundUser?'绑定后：该 Key 代表 '+esc(UMAP[k.boundUser].name)+'，只能看到其负责且已授权的连接':'未绑定：系统级 Key，按 scope 取全量连接')+'</div></div>'+
+      '<div class="toolbar-hint" style="margin:10px 0 0">过滤必须叠加不能替代：绑定运营的 Key 即使 scope=<span class="mono">platform:*</span>，`/v1/connections` 也只返回他负责且已授权的连接。</div></div>')+
+    '</div>'+
+    card('MCP 接入','AI 客户端入口 · 不是独立后台模块',
+      '<div class="card-b">'+
+      '<div class="grid g2" style="margin-bottom:6px">'+
+        '<div><div class="section-t">MCP 开关（Key 级）</div><div style="display:flex;align-items:center;gap:10px"><button class="switch '+(k.mcp?'on':'')+'" onclick="toggleMcp(\''+k.id+'\')"></button><span style="font-size:13px">'+(k.mcp?'已开启 · /mcp 可用':'已关闭 · /mcp 一律 403 mcp_not_enabled')+'</span></div>'+
+        '<div class="hint" style="margin-top:6px">独立于 <span class="mono">token:read</span>：防止既有的下游取数 Key 被顺手拿去连 AI。</div></div>'+
+        '<div><div class="section-t">全局总闸</div><div style="font-size:13px;color:var(--text-2)"><span class="mono">AUTHMAN_MCP_ENABLED=true</span><div class="hint" style="margin-top:6px">环境变量，页面不可改（避免一键放开）。<span class="mono">AUTHMAN_MCP_ALLOW_TOKEN_EXPOSURE=false</span></div></div></div>'+
+      '</div>'+
+      '<div class="section-t" style="margin-top:12px">scope 勾选</div>'+
+      '<div class="chkbox">'+['mcp:read','mcp:refresh','mcp:proxy','mcp:token'].map(o=>'<div class="checkline"><input type="checkbox" '+(k.mdmScopes.indexOf(o)>=0?'checked':'')+' onchange="demo(\'切换 '+o+'\')"><div><span class="mono">'+o+'</span><div class="mini">'+(o==='mcp:read'?'查询工具':o==='mcp:refresh'?'authman_refresh_connection':o==='mcp:proxy'?'authman_call_api':'authman_get_token（还需服务端开关 + purpose）')+'</div></div></div>').join('')+'</div>'+ 
+      '<div class="section-t" style="margin-top:14px">客户端配置（按客户端分 tab，服务端拼好真实地址与占位 Key）</div>'+
+      '<div class="tabs" style="margin-bottom:10px"><div class="tab '+(tab==='http'?'active':'')+'" onclick="state.tab=\'http\';render()">Streamable HTTP（Claude Code / WorkBuddy / Cursor）</div><div class="tab '+(tab==='stdio'?'active':'')+'" onclick="state.tab=\'stdio\';render()">stdio（Claude Desktop / 本机 IDE）</div></div>'+
+      '<div class="codeblock">'+esc(cfg)+'<button class="cp" onclick="copyBlock(this)">复制</button></div>'+
+      '<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn primary" onclick="selfCheck(\''+k.id+'\')">一键自检</button>'+
+      '<button class="btn" onclick="go(\'restapi\',\'mcp\')">工具清单与 scope 对照</button>'+
+      '<span class="badge gray">鉴权方式：static_api_key（本期不做 OAuth 2.1）</span></div>'+
+      '<div class="toolbar-hint" style="margin:12px 0 0">stdio 模式只允许连本机 DB：检测到 <span class="mono">DB_PATH</span> 指向网络路径直接拒绝启动；Key 只从 <span class="mono">AUTHMAN_MCP_KEY</span> 读，不提供命令行参数。</div>'+
+      '</div>')+
+    '<div class="grid g2">'+
+    card('活跃 MCP 会话','只读 · 不落库，仅用于限流与审计串联','<div class="card-b"><div style="font-size:22px;font-weight:750">'+(k.mcp?(k.boundUser?'1':'2'):'0')+' <span style="font-size:13px;font-weight:500;color:var(--muted)">个会话（120 req/min 上限）</span></div>'+
+      '<div class="toolbar-hint" style="margin:10px 0 0">会话不单独建表，靠审计里的 <span class="mono">mcp_session_id</span> 把一次对话里的多次调用串起来。</div></div>')+
+    card('拒绝与限流','',  '<div class="card-b">'+kv([['get_token 被拒','<b>1</b> 次（token_exposure_disabled）'],['连续 3 次被拒告警','未触发（1/3）'],['单 Key 取 token 配额','200 次/日 · 今日 0'],['单连接取 token','5 次/小时'],['工具并发','4（排队 2s 后 busy）']])+'</div>')+
+    '</div>'+
+    card('最近 10 次 MCP 调用','含 tool 名、耗时、on_behalf_of',
+      '<div class="card-b tight"><table><thead><tr><th>时间</th><th>工具</th><th>耗时</th><th>结果</th><th>代表谁</th><th>客户端</th><th>会话</th></tr></thead><tbody>'+
+      calls.map(c=>'<tr><td class="mono" style="font-size:12px">'+fmtTime(c.time,true)+'</td><td class="mono" style="font-size:12px">'+c.tool+'</td><td class="mono" style="font-size:12px">'+c.dur+' ms</td><td>'+statusBadge(c.code==='ok'?'成功':c.code)+' <span class="tag mono">'+c.code+'</span></td><td>'+(c.who?esc(c.who):'<span class="badge outline">未绑定</span>')+'</td><td style="font-size:12px">'+esc(c.client)+'</td><td class="mono" style="font-size:11px;color:var(--muted)">'+esc(c.sess)+'</td></tr>').join('')+
+      '</tbody></table></div>')+
+    footer();
+}
+function previewBound(uid){
+  const el=document.getElementById('bound-preview');if(!el)return;
+  if(!uid){el.textContent='未绑定：系统级 Key，按 scope 取全量连接';return;}
+  let accs=ACCOUNTS.filter(a=>a.owners.includes(UMAP[uid].name)&&accStatus(a)!=='未授权');
+  const apps=new Set(accs.map(a=>a.appId));
+  const byPf={};accs.forEach(a=>{const p=pname(accApi(a).platform);byPf[p]=(byPf[p]||0)+1;});
+  el.innerHTML='该 Key 实际可见：<b>'+accs.length+' 个连接 · '+apps.size+' 个应用</b>（'+Object.keys(byPf).map(k=>k+' '+byPf[k]).join('、')+'）';
+}
+function toggleMcp(id){
+  const k=KMAP[id];
+  if(!k.mcp&&!k.mdmScopes.length){toast('先勾选至少一个 mcp:* scope，再开启开关','warn');return;}
+  demo((k.mcp?'关闭':'开启')+' MCP 开关',(k.mcp?'演示：MCP 已关闭，/mcp 将返回 403 mcp_not_enabled':'演示：MCP 已开启（每次变更都写审计）'));
+}
+function selfCheck(id){
+  const k=KMAP[id];
+  const canToken=k.mdmScopes.indexOf('mcp:token')>=0;
+  const steps=[
+    {n:'initialize',ok:true,msg:'协议版本 2025-06-18 协商成功（兼容 2025-03-26）'},
+    {n:'tools/list',ok:true,msg:'返回 10 个工具，无配置写操作类工具'},
+    {n:'authman_whoami',ok:k.mcp,msg:k.mcp?('bound_user = '+(k.boundUser?UMAP[k.boundUser].name+'（'+ROLES[UMAP[k.boundUser].role].label+'）':'null（系统级）')+' · 可见连接 '+keyVisibleSummary(k).accs.length+' 个'):'mcp_enabled=false → 403 mcp_not_enabled'},
+    {n:'authman_get_token（可选）',ok:canToken,msg:canToken?'scope 具备；仍需服务端开关 AUTHMAN_MCP_ALLOW_TOKEN_EXPOSURE=true':'未勾选 mcp:token，调用将返回 scope_insufficient'}
+  ];
+  openModal('MCP 自检 · '+esc(k.name),
+    '<div class="toolbar-hint">服务端用该 Key 依次走一遍 initialize → tools/list → whoami，把三步结果摊开，比去 IDE 里试错快。</div>'+
+    '<div class="checks">'+steps.map((s,i)=>'<div class="ck"><span class="st '+(s.ok?'ok':'no')+'">'+(s.ok?'✓':'✕')+'</span><div><b>'+(i+1)+'. <span class="mono">'+s.n+'</span></b><div class="mini">'+esc(s.msg)+'</div></div></div>').join('')+'</div>'+
+    (k.mcp?'':'<div class="notice warn" style="margin-top:12px"><span class="i">!</span><span>MCP 开关未开启，第 3 步会失败。开启后需 ≤10 秒缓存过期才对下游生效。</span></div>'),
+    '<button class="btn primary" onclick="closeModal()">完成</button>');
+}
+function rotateKey(id){
+  const k=KMAP[id];
+  openModal('轮换 API Key',
+    notice('将新建一把 Key 并保留旧 Key <b>0 小时</b>（可调 24 小时）；窗口内两者都可用，到期后旧 Key 自动禁用。','info')+
+    '<div class="field"><label>新旧并存窗口</label><select><option>0 小时（立即切换）</option><option>24 小时</option></select></div>'+
+    notice('轮换属高风险操作，需二次确认并写审计。','warn'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn danger" onclick="demo(\'轮换 Key '+esc(k.name)+'\')">确认轮换</button>');
+}
+
+/* ============================================================
+   页面：REST API 文档 + MCP 页签
+   ============================================================ */
+const APIS=[
+  {m:'GET',n:'连接列表',p:'/v1/connections?integration_id=&application_id=&page=&page_size=',auth:'API Key · connection:read',d:'分页返回有权访问的 Connection 元数据，不默认返回凭证'},
+  {m:'GET',n:'连接凭证',p:'/v1/connections/{id}/credentials',auth:'API Key · credential:read',d:'按需刷新后返回获准的 Access Token、类型、有效期和 Scope；逐次审计'},
+  {m:'POST',n:'平台代理调用',p:'/v1/connections/{id}/proxy',auth:'API Key · proxy:call',d:'受控转发至 Integration 允许的主机和路径；服务端刷新并注入凭证，不向调用方暴露 token'},
+  {m:'POST',n:'手动刷新',p:'/v1/connections/{id}/refresh',auth:'API Key · token:refresh',d:'单连接刷新；拿不到锁返回 409 refresh_in_progress'},
+  {m:'GET',n:'立即巡检',p:'/v1/check',auth:'API Key · token:check',d:'触发一轮全量巡检（批量上限与间隔见 REL-04）'},
+  {m:'POST',n:'签发授权链接',p:'/v1/applications/{id}/auth-link',auth:'API Key 或页面会话',d:'服务端签发 state，返回 30 分钟一次性完整 URL'},
+  {m:'GET',n:'平台回调',p:'/auth/{platform}',auth:'匿名',d:'平台回调入口；回调后 302 到 /auth/result'},
+  {m:'GET',n:'授权结果页',p:'/auth/result',auth:'匿名',d:'人话成功 / 失败页；Accept: application/json 时返回 JSON'},
+  {m:'GET',n:'健康检查',p:'/healthz · /readyz',auth:'匿名',d:'监控用，不参与鉴权'},
+  {m:'GET',n:'旧接口兼容层',p:'/get',auth:'API Key',d:'保留一个版本，已去敏感字段；响应头带 Deprecation'},
+  {m:'POST',n:'MCP 端点',p:'/mcp',auth:'Bearer API Key · mcp_enabled',d:'JSON-RPC 2.0 + Mcp-Session-Id，见「MCP 接入」页签'}
+];
+function viewRestApi(){
+  const tab=state.id==='mcp'?'mcp':(state.tab==='mcp'?'mcp':'rest');
+  const tabs='<div class="tabs"><div class="tab '+(tab==='rest'?'active':'')+'" onclick="go(\'restapi\')">REST 接口</div><div class="tab '+(tab==='mcp'?'active':'')+'" onclick="go(\'restapi\',\'mcp\')">MCP 接入</div></div>';
+  if(tab==='mcp'){
+    const whoami='{\n  "key_name": "运营·陈（MCP）",\n  "scopes": ["platform:*", "mcp:read", "mcp:refresh", "mcp:proxy"],\n  "bound_user": { "username": "陈运营", "role": "operator" },\n  "visible_platforms": ["baidu", "xiaohongshu", "juliang"],\n  "server_version": "1.2.0",\n  "server_time": "2026-12-12T07:41:29Z",\n  "auth": "static_api_key"\n}';
+    return pageHead('REST API 文档','接口一览、鉴权说明与 MCP 接入（AI 客户端入口）',
+      '<span class="badge gray">v2.0 规划 · 协议 2025-06-18</span>')+
+      tabs+
+      notice('MCP <b>只是 API 的另一个入口，不是第二个后台</b>：只做读 + 单连接刷新 + 取授权链接，无任何配置写操作，默认不返回 token 明文。','info')+
+      card('传输与端点','',kv([['Streamable HTTP','<span class="mono">POST/GET /mcp</span> · JSON-RPC 2.0 · Mcp-Session-Id · 协议 2025-06-18（兼容 2025-03-26）'],
+        ['stdio','<span class="mono">python -m app.mcp.stdio</span> · 仅本机 · Key 只从 <span class="mono">AUTHMAN_MCP_KEY</span> 读'],
+        ['鉴权','<span class="mono">Authorization: Bearer &lt;api_key&gt;</span>（兼容 X-API-Key）· 需 <span class="mono">mcp_enabled=true</span>'],
+        ['不实现','2024-11-05 的 HTTP+SSE 旧传输（已废弃）；协议不匹配返回 <span class="mono">-32602</span> 并列出支持版本'],
+        ['身份','Key 的 <span class="mono">bound_user_id</span>；未绑定为系统级。不引入 MCP 专用账号']]))+
+      card('工具清单（10 个）','工具名统一前缀 authman_，避免与其他 MCP Server 撞名',
+        '<div class="card-b tight"><table><thead><tr><th>#</th><th>工具</th><th>类型</th><th>所需 scope</th><th>说明</th></tr></thead><tbody>'+
+        MCP_TOOLS.map((t,i)=>'<tr><td class="mono">'+(i+1)+'</td><td class="mono" style="font-size:12px">'+t.n+'</td><td>'+(t.t==='高危'?'<span class="badge red">高危</span>':t.t==='写'?'<span class="badge amber">写</span>':t.t==='轻写'?'<span class="badge blue">轻写</span>':'<span class="badge gray">只读</span>')+'</td><td><span class="chip'+(t.s.indexOf('mcp:')===0?' mcp':'')+'">'+t.s+'</span></td><td style="font-size:12.5px">'+t.d+'</td></tr>').join('')+
+        '</tbody></table></div>')+
+      card('scope 对照与可见范围','数据范围 = scope ∩ 绑定用户的可见范围',
+        '<div class="card-b"><div class="grid g2">'+
+        '<div><div class="section-t">scope</div>'+kv([['mcp:read','除 authman_get_token 外的全部只读工具（默认不含，需显式勾选）'],['mcp:refresh','authman_refresh_connection'],['mcp:token','authman_get_token（另需服务端开关）']])+'</div>'+
+        '<div><div class="section-t">Key 绑定</div>'+kv([['未绑定（系统级）','scope 覆盖的全部连接'],['绑定运营','scope ∩ 其负责且已授权的连接'],['绑定管理员','scope ∩ 全部（管理员本已全见）']])+'</div></div>'+
+        '<div class="toolbar-hint" style="margin:12px 0 0">未开启 <span class="mono">mcp_enabled</span> 的 Key 调 /mcp 一律 <span class="mono">403 mcp_not_enabled</span>，<b>即使它有 token:read</b>。用户被禁用 → 其绑定 Key 立即失效（<span class="mono">401 bound_user_inactive</span>）。</div></div>')+
+      card('authman_whoami 返回','AI 首调必用：让它知道自己代表谁、能看多大范围',
+        '<div class="card-b"><div class="codeblock">'+esc(whoami)+'<button class="cp" onclick="copyBlock(this)">复制</button></div></div>')+
+      card('resource（只读文档，不消耗工具调用额度）','',
+        '<div class="card-b tight"><table><thead><tr><th>URI</th><th>内容</th></tr></thead><tbody>'+
+        '<tr><td class="mono" style="font-size:12px">authman://guide/fields</td><td>字段口径表：状态判定、倒计时算法、临期阈值、刷新提前量含义（与 FR-12 同源）</td></tr>'+
+        '<tr><td class="mono" style="font-size:12px">authman://guide/errors</td><td>错误码 → 人话 → 建议动作（让 AI 给出可执行建议而非复述错误码）</td></tr>'+
+        '</tbody></table></div>')+
+      card('排错','401 / 403 / -32602 / 工具看不到分别意味着什么',
+        '<div class="card-b tight"><table><thead><tr><th>现象</th><th>含义</th><th>处理</th></tr></thead><tbody>'+
+        [['401 invalid_api_key','Key 不存在 / 已禁用 / 已过期','换一把有效 Key'],
+         ['401 bound_user_inactive','绑定的用户已被禁用或删除','重新签发绑定在职用户的 Key'],
+         ['403 mcp_not_enabled','Key 未开启 MCP 开关','API Key 详情页打开 MCP 开关'],
+         ['403 scope_insufficient','缺少对应 mcp:* scope','勾选 scope 后重新连接'],
+         ['-32602','协议版本不匹配','按 data.supported 改用 2025-06-18 / 2025-03-26'],
+         ['tools 列表为空','客户端未完成 initialize，或全局总闸关闭','查 AUTHMAN_MCP_ENABLED 与客户端日志'],
+         ['404（不是 403）','用绑定运营 A 的 Key 传了运营 B 的 connection_id','按数据范围隐藏资源存在性，属预期行为']]
+        .map(r=>'<tr><td class="mono" style="font-size:12px">'+r[0]+'</td><td style="font-size:12.5px">'+r[1]+'</td><td style="font-size:12.5px">'+r[2]+'</td></tr>').join('')+
+        '</tbody></table></div>')+
+      footer();
+  }
+  const rows=APIS.map(a=>'<div class="endpoint"><span class="m '+a.m.toLowerCase()+'">'+a.m+'</span><div class="info"><div class="n">'+a.n+'</div><div class="p">'+esc(a.p)+'</div><div style="font-size:11.5px;color:var(--muted);margin-top:3px">'+a.d+'</div></div><span class="auth-tag">'+a.auth+'</span></div>').join('');
+  return pageHead('REST API 文档','所有对外调用必须鉴权；/auth/*、/auth/result、/healthz 除外',
+    '<button class="btn" onclick="go(\'restapi\',\'mcp\')">MCP 接入 →</button>')+
+    tabs+
+    notice('鉴权：<span class="mono">X-API-Key: &lt;key&gt;</span>，兼容 <span class="mono">Authorization: Bearer &lt;key&gt;</span>。无 Key / 无效 / 禁用 / 过期 / IP 不符 / scope 不足 → 401 或 403，响应体带错误码与 trace_id。','info')+
+    card('接口列表','', '<div class="card-b">'+rows+'</div>')+
+    card('取数接口字段与分页','', '<div class="card-b">'+
+      kv([['返回字段','<span class="mono" style="font-size:12px">id, platform, appId, userId, userName, accessToken, accessExpireAt, refreshExpireAt, status, updatedAt</span>'],
+        ['默认不返回','<span class="mono">password</span>、<span class="mono">secretKey</span>；<span class="mono">refreshToken</span> 需 token:read_refresh'],
+        ['分页','默认 page_size=50，最大 200（500 会被钳制为 200 并在响应体注明）'],
+        ['信封','<span class="mono">{ items, page, page_size, total }</span>'],
+        ['绑定用户的 Key','结果集 = scope ∩ 该用户可见范围，与页面口径一致']])+
+      '<div class="toolbar-hint" style="margin:12px 0 0">任何响应（含错误）中都不出现 password / secretKey；平台回调 /auth/{platform} 不受鉴权影响。</div></div>')+
+    footer();
+}
+
+/* ============================================================
+   页面：用户 / 角色 / 系统
+   ============================================================ */
+function viewUsers(){
+  const rows=USERS.map(u=>{
+    const owned=ACCOUNTS.filter(a=>a.owners.includes(u.name));
+    return '<tr data-s="'+esc(u.name+' '+u.username+' '+ROLES[u.role].label)+'"><td class="stick-l"><a class="rowtitle" onclick="go(\'user-detail\',\''+u.id+'\')">'+esc(u.name)+'</a><div class="subtext mono">'+esc(u.username)+'</div></td>'+
+      '<td>'+roleBadge(u.role)+'</td><td>'+(ROLES[u.role].allAccounts?'全部连接':owned.length+' 个（负责且已授权）')+'</td>'+
+      '<td>'+(u.enabled?statusBadge('启用'):statusBadge('禁用'))+(u.mustChange?' <span class="badge amber">待改密</span>':'')+'</td>'+
+      '<td style="font-size:12px">'+esc(u.lastLogin)+'<div class="subtext mono">'+esc(u.lastIp)+'</div>'+(u.failed?'<div class="subtext" style="color:var(--amber)">失败 '+u.failed+' 次</div>':'')+'</td>'+
+      '<td class="stick-r"><div class="cell-actions"><button class="btn sm ghost" onclick="go(\'user-detail\',\''+u.id+'\')">详情</button><button class="btn sm" onclick="editUser(\''+u.id+'\')">编辑</button>'+
+      '<button class="btn sm" onclick="openPasswordModal(\''+u.id+'\',true)">重置密码</button><button class="btn sm" onclick="demo(\'强制下线 '+esc(u.name)+'\')">强制下线</button></div></td></tr>';
+  }).join('');
+  return pageHead('用户管理','用户增删改、角色分配、负责连接分配；删超管与清空审计被禁止',
+    '<span class="badge blue">'+USERS.length+' 个用户</span><button class="btn primary" onclick="editUser()">+ 新建用户</button>',
+    '仅超管可管用户 / 角色（Q9）。新建用户与重置密码后，该用户首登必须改密。')+
+    card('用户列表','','<div class="tb-tools">'+searchBox('搜索用户 / 账号…')+'<div class="spacer"></div><span class="cnt" id="cnt-users" data-total="'+USERS.length+'">共 '+USERS.length+' 条</span></div>'+
+      '<div class="card-b tight"><table><thead><tr><th class="stick-l">用户</th><th>角色</th><th>数据范围</th><th>状态</th><th>最近登录</th><th class="stick-r">操作</th></tr></thead><tbody id="user-tbody">'+rows+'</tbody></table></div>')+
+    footer();
+}
+function roleBadge(r){return '<span class="badge '+ROLES[r].color+'">'+ROLES[r].label+'</span>';}
+function viewUserDetail(){
+  const u=UMAP[state.id];if(!u)return viewNotFound();
+  const owned=ACCOUNTS.filter(a=>a.owners.includes(u.name));
+  return pageHead(u.name,'用户详情 · '+roleBadge(u.role)+' · '+(u.enabled?'启用':'已禁用'),
+    '<button class="btn" onclick="editUser(\''+u.id+'\')">编辑</button><button class="btn" onclick="openPasswordModal(\''+u.id+'\',true)">重置密码</button>'+
+    '<button class="btn" onclick="assignUserAccounts(\''+u.id+'\')">分配负责连接</button>'+
+    (u.enabled?'<button class="btn danger" onclick="demo(\'禁用用户\')">禁用用户</button>':''))+
+    card('基本信息','',kv([['用户 ID','<span class="mono">'+u.id+'</span>'],['账号','<span class="mono">'+esc(u.username)+'</span>'],['姓名',esc(u.name)],
+      ['角色',roleBadge(u.role)],['数据范围',ROLES[u.role].allAccounts?'全部连接':owned.length+' 个（负责且已授权）'],
+      ['状态',u.enabled?statusBadge('启用'):(statusBadge('禁用')+(u.lockedUntil?' <span class="tag">锁定至 '+fmtTime(u.lockedUntil)+'</span>':''))],
+      ['首登改密',u.mustChange?'<span class="badge amber">待改密</span>':'已完成'],['最近登录',esc(u.lastLogin)+' · <span class="mono" style="font-size:12px">'+esc(u.lastIp)+'</span>'],['备注',esc(u.note)]]))+
+    card('负责连接','一个连接可有多负责人；运营只看得到自己负责的','<div class="card-b tight"><table><thead><tr><th>连接</th><th>平台 / 应用</th><th>状态</th><th>操作</th></tr></thead><tbody>'+
+      (owned.map(a=>'<tr><td>'+esc(a.userName)+'</td><td>'+pname(accPlatform(a).key)+' · '+esc(accApi(a).name)+'</td><td>'+statusBadge(accStatus(a))+'</td><td><button class="btn sm ghost" onclick="go(\'account-detail\',\''+a.id+'\')">详情</button></td></tr>').join('')||'<tr><td colspan="4">'+emptyBox('无负责连接','♙')+'</td></tr>')+
+      '</tbody></table></div>')+
+    card('登录设备与会话','超管可强制下线任意用户；用户可退出其他设备','<div class="card-b tight"><table><thead><tr><th>IP</th><th>设备</th><th>最近活跃</th><th>操作</th></tr></thead><tbody>'+
+      SESSIONS.map(s=>'<tr><td class="mono" style="font-size:12px">'+esc(s.ip)+'</td><td>'+esc(s.ua)+(s.cur?' <span class="badge green">当前</span>':'')+'</td><td>'+esc(s.last)+'</td><td>'+(s.cur?'—':'<button class="btn sm" onclick="demo(\'撤销会话\')">强制下线</button>')+'</td></tr>').join('')+
+      '</tbody></table></div>')+
+    card('该用户的审计','按操作人过滤','<div class="card-b tight"><table><thead><tr><th>时间</th><th>动作</th><th>资源</th><th>结果</th></tr></thead><tbody>'+
+      (AUDITS.filter(g=>g.actor===u.name).map(g=>'<tr><td class="mono" style="font-size:12px">'+fmtTime(g.time)+'</td><td class="mono" style="font-size:12px">'+esc(g.action)+'</td><td>'+esc(g.resName)+'</td><td>'+statusBadge(g.result)+'</td></tr>').join('')||'<tr><td colspan="4">'+emptyBox('暂无审计记录')+'</td></tr>')+
+      '</tbody></table></div>')+
+    footer();
+}
+function editUser(id){
+  const u=id?UMAP[id]:null;
+  openModal((id?'编辑':'新建')+'用户',
+    '<div class="form-grid">'+
+    '<div class="field"><label>姓名 *</label><input value="'+esc(u?u.name:'')+'" placeholder="真实姓名"></div>'+
+    '<div class="field"><label>账号 *</label><input value="'+esc(u?u.username:'')+'" placeholder="4–32 位字母数字下划线，唯一"></div>'+
+    '<div class="field"><label>角色 *</label><select>'+(u?'<option selected>'+ROLES[u.role].label+'</option>':Object.keys(ROLES).map(r=>'<option>'+ROLES[r].label+'</option>').join(''))+'</select><div class="hint">角色决定菜单与数据范围</div></div>'+
+    '<div class="field"><label>状态</label><select><option '+(u&&u.enabled?'selected':'')+'>启用</option><option '+(u&&!u.enabled?'selected':'')+'>禁用</option></select><div class="hint">禁用即踢下线，其绑定 Key 立即失效</div></div>'+
+    '<div class="field full"><label>负责连接（仅运营角色生效，可多选）</label><select multiple size="5" style="height:auto">'+
+      ACCOUNTS.map(a=>'<option '+(u&&a.owners.includes(u.name)?'selected':'')+'>'+esc(a.userName)+' · '+pname(accPlatform(a).key)+'</option>').join('')+'</select><div class="hint">支持多对多；管理员/超管默认全部可见</div></div>'+
+    '</div>'+notice('新建用户后系统生成初始密码，首次登录强制改密（FR-01）。','info'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'保存用户\')">保存</button>',true);
+}
+function assignUserAccounts(id){
+  const u=UMAP[id];
+  openModal('分配负责连接 · '+esc(u.name),
+    '<div class="toolbar-hint">选中的连接会出现在该运营的连接列表、详情、刷新与 MCP 数据范围内。取消勾选即收回。</div>'+
+    '<div style="max-height:46vh;overflow:auto">'+ACCOUNTS.map(a=>'<div class="checkline"><input type="checkbox" '+(a.owners.includes(u.name)?'checked':'')+'><div>'+esc(a.userName)+' <span class="tag">'+pname(accPlatform(a).key)+'</span><div class="mini">'+esc(accApi(a).name)+' · '+accStatus(a)+'</div></div></div>').join('')+'</div>'+
+    notice('变更负责人写审计（改前 / 改后）。','info'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'保存负责连接\')">保存</button>',true);
+}
+function openPasswordModal(uid,reset){
+  const u=UMAP[uid];if(!u)return;
+  openModal((reset?'重置密码 · ':'修改密码 · ')+esc(u.name),
+    (reset?notice('重置后该用户所有在线会话立即失效，下次登录必须使用新密码并强制改密。','warn'):'<div class="field"><label>当前密码</label><input type="password" placeholder="需验证原密码"></div>')+
+    '<div class="field"><label>新密码</label><input type="password" placeholder="≥12 位"><div class="hint">含大小写 / 数字 / 符号中至少 3 类；不等于用户名；不在弱口令表</div></div>'+
+    '<div class="field"><label>确认新密码</label><input type="password" placeholder="再次输入"></div>'+
+    notice('argon2id 哈希存储；修改本人密码后其他会话立即失效。','info'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn '+(reset?'danger':'primary')+'" onclick="demo(\''+(reset?'重置':'修改')+' '+esc(u.name)+' 的密码\')">'+(reset?'确认重置':'保存')+'</button>');
+}
+
+/* 角色与权限矩阵（v2.0） */
+const PERM_ROWS=[
+  ['用户 / 角色管理','✅','❌','❌'],
+  ['修改本人密码 / 我的会话','✅','✅','✅'],
+  ['重置他人密码 / 强制下线','✅ 全部','❌','❌'],
+  ['审计日志查看','✅ 全部','◐ 自己及自己管理的资源','❌'],
+  ['审计日志导出','✅','❌','❌'],
+  ['平台集成（显示名 / 启用 / 提前量）','✅ 可改','👁 只读','❌'],
+  ['开发者账号管理','✅','✅','❌'],
+  ['应用管理（增删改 / 启停 / 轮换 secret）','✅','✅','❌'],
+  ['应用查看（含授权链接）','✅ 全部','✅ 全部','✅ 全部'],
+  ['授权链接查看 / 复制 / 打开','✅','✅','✅ 全部应用'],
+  ['连接查看','✅ 全部','✅ 全部','◐ 仅负责且已授权'],
+  ['连接手动刷新','✅','✅','◐ 仅负责且已授权'],
+  ['连接增删改 / 分配负责人','✅','✅','❌'],
+  ['刷新日志查看','✅ 全部','✅ 全部','❌'],
+  ['AuthMan API Key 管理','✅','✅','❌'],
+  ['密钥轮换','✅','◐ 仅平台 secret','❌'],
+  ['数据导出','✅ 含敏感','◐ 仅脱敏','❌'],
+  ['数据保留 / 清理','✅','❌','❌'],
+  ['系统配置','✅','❌','❌'],
+  ['Token 取用（页面内预览）','✅','✅','◐ 仅自己负责的连接'],
+  ['MCP 开关与 scope 配置','✅','✅','❌'],
+  ['通过 MCP 取数','✅ 未绑定=全量','✅ 未绑定或绑定自己','◐ 仅绑定自己的 Key，只见负责且已授权']
+];
+function viewRoles(){
+  const cards=Object.keys(ROLES).map(k=>{const r=ROLES[k];return '<div class="stat"><div class="top"><span class="label">'+r.label+'</span><span class="ic '+(k==='superadmin'?'ic-violet':k==='admin'?'ic-blue':'ic-green')+'">♟</span></div>'+
+    '<div style="font-size:12.5px;color:var(--text-2);margin-top:9px">'+(r.allAccounts?'数据可见：全部连接':'数据可见：仅负责且已授权')+'</div>'+
+    '<div class="foot">'+USERS.filter(u=>u.role===k).length+' 个用户 · '+(k==='superadmin'?'全部模块':k==='admin'?'配置 / 运营 / 日志 / Key':'应用与连接（受限）')+'</div></div>';}).join('');
+  return pageHead('角色与权限','预置三类角色；支持权限项勾选（资源 + 操作粒度）',
+    '<button class="btn primary" onclick="editRole()">+ 新建角色</button>',
+    '◐ = 受限；👁 = 只读可见；❌ = 无入口且后端拒绝。直连 URL 必须被后端拒绝，不能只做前端隐藏。')+
+    '<div class="grid g3">'+cards+'</div>'+
+    card('权限矩阵','与 06 第 4 节完全一致',
+      '<div class="card-b tight"><table><thead><tr><th>权限项</th><th>超级管理员</th><th>管理员</th><th>运营</th></tr></thead><tbody>'+
+      PERM_ROWS.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('')+
+      '</tbody></table></div>')+
+    notice('程序对程序的调用不受本表约束，一律走 API Key 鉴权（FR-10）；MCP 调用的身份来自 Key 的 <span class="mono">bound_user_id</span>。','info')+
+    footer();
+}
+function editRole(){
+  const groups=[['应用与连接',['应用查看','授权链接复制/打开','连接查看','连接刷新','连接增删改']],
+    ['配置',['平台集成改','开发者账号','应用管理','授权链接模板']],
+    ['日志与审计',['刷新日志','审计查看','审计导出']],
+    ['凭证与系统',['API Key 管理','MCP 配置','密钥轮换','系统配置','数据保留']]];
+  openModal('新建 / 编辑角色',
+    '<div class="form-grid"><div class="field"><label>角色名称 *</label><input placeholder="例如：只读审计员"></div>'+
+    '<div class="field"><label>数据范围</label><select><option>全部连接</option><option>仅负责且已授权</option></select></div></div>'+
+    groups.map(g=>'<div class="section-t">'+g[0]+'</div>'+g[1].map(x=>'<div class="checkline"><input type="checkbox"><div>'+x+'</div></div>').join('')).join('')+
+    notice('删除角色时若有用户占用，拒绝并提示占用数。权限项后端必须逐项校验。','info'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'保存角色\')">保存</button>',true);
+}
+
+/* 系统配置 */
+function viewSystem(){
+  return pageHead('系统配置','刷新、调度、授权、保留、告警与加密状态；仅超管可改',
+    '<button class="btn primary" onclick="editSystem()">编辑配置</button>')+
+    '<div class="grid g2">'+
+    card('刷新与调度','REL-01 / REL-04','<div class="card-b">'+kv([
+      ['全局刷新提前量','2 小时' + help('0–168 小时；平台可单独覆盖，应用未配置时用平台值')],
+      ['巡检周期','10 分钟'+help('1–1440 分钟；调度器心跳与巡检间隔')],
+      ['校验策略','批量上限 50 条 / 轮 · 间隔 200 ms'+help('对未临期连接调用 check_token 的频率控制（REL-04）')],
+      ['连接级并发锁','开启 · 拿不到锁跳过并记 locked'],
+      ['失败退避','指数退避 1→2→4→8 分钟，最长 1 小时']])+'</div>')+
+    card('授权链接','FR-17','<div class="card-b">'+kv([
+      ['默认有效期','30 分钟'+help('可配 5–60 分钟；一次性，回调成功即作废')],
+      ['state 签名','HMAC-SHA256 · 密钥与加密主密钥分离'],
+      ['回调校验顺序','签名 → 过期 → nonce 未使用 → 应用存在且启用 → 换 token'],
+      ['百度 timestamp/signature','灰度开关：默认仅告警不阻断']])+'</div>')+
+    card('数据保留','FR-21','<div class="card-b">'+kv([
+      ['刷新日志','90 天'+help('每日 03:00 批量删除，分批 5000 条')],
+      ['审计日志','180 天（清理前归档 JSONL）'],
+      ['登录 / 会话','90 天'],['授权 state','60 分钟'],['软删除资源','30 天']])+
+      '<div style="margin-top:10px"><button class="btn sm" onclick="go(\'retention\')">数据保留详情 →</button></div></div>')+
+    card('告警渠道','OPS-03','<div class="card-b">'+kv([
+      ['Webhook','企微 / 钉钉 · <span class="badge green">已配置</span>'],
+      ['SMTP','smtp.example.com · <span class="badge green">已配置</span>'],
+      ['触发项','连续刷新失败、需重新授权、调度器停摆、清理失败、MCP 连续 3 次被拒']])+
+      '<div style="margin-top:10px;display:flex;gap:8px"><button class="btn sm" onclick="demo(\'发送测试告警\',\'演示：测试告警已发送到 Webhook\')">测试发送</button><button class="btn sm" onclick="demo(\'编辑告警渠道\')">编辑</button></div></div>')+
+    '</div>'+
+    card('加密与主密钥','SEC-01 / FR-20','<div class="card-b">'+
+      '<div class="grid g3" style="margin-bottom:14px">'+
+      '<div class="token-cell"><div class="lbl">当前 kid</div><div class="v">v3</div></div>'+
+      '<div class="token-cell"><div class="lbl">上次轮换</div><div class="v" style="font-size:12.5px">2026-11-20</div></div>'+
+      '<div class="token-cell"><div class="lbl">重加密进度</div><div class="v">68%</div></div></div>'+
+      '<div class="segbar"><i style="width:68%;background:var(--primary)"></i></div>'+
+      '<div class="mini">1,240 / 1,820 个连接已迁移到 kid=v3；失败 2 行（原因可见，可续跑）。<a onclick="go(\'rotation\')">前往密钥轮换 →</a></div>'+
+      '<div class="toolbar-hint" style="margin:12px 0 0">主密钥来自环境变量 <span class="mono">AUTHMAN_MASTER_KEY</span>，页面<b>不显示密钥本身</b>；轮换支持 kid 多版本、可中断续跑。</div></div>')+
+    card('其他','','<div class="card-b">'+kv([
+      ['MCP 全局总闸','<span class="mono">AUTHMAN_MCP_ENABLED=true</span> <span class="badge gray">页面不可改</span>'],
+      ['MCP token 暴露','<span class="mono">AUTHMAN_MCP_ALLOW_TOKEN_EXPOSURE=false</span> <span class="badge gray">页面不可改</span>'],
+      ['时区','后端全链路 UTC aware；前端按浏览器时区渲染，提供「显示为 UTC」开关'],
+      ['登录安全','5 次 / 15 分钟锁定（账号 + IP 双维度）；闲置 30 分钟 · 绝对 8 小时'],
+      ['SQLAdmin /admin','建议整体下线，由新后台替代（Q16）']])+'</div>')+
+    footer();
+}
+function editSystem(){
+  openModal('编辑系统配置',
+    '<div class="form-grid">'+
+    '<div class="field"><label>全局刷新提前量（小时）</label><input type="number" value="2" min="0" max="168"></div>'+
+    '<div class="field"><label>巡检周期（分钟）</label><input type="number" value="10" min="1" max="1440"></div>'+
+    '<div class="field"><label>授权链接有效期（分钟）</label><input type="number" value="30" min="5" max="60"></div>'+
+    '<div class="field"><label>日志保留（天）</label><input value="刷新 90 / 审计 180"></div>'+
+    '<div class="field"><label>批量校验上限</label><input type="number" value="50"></div>'+
+    '<div class="field"><label>校验间隔（ms）</label><input type="number" value="200"></div>'+
+    '</div>'+notice('数值范围校验：刷新提前量 0–168h、巡检 1–1440min、保留 1–3650 天。配置变更写审计。','warn'),
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="demo(\'保存系统配置\')">保存</button>');
+}
+
+/* 数据保留 */
+function viewRetention(){
+  return pageHead('数据保留与清理','各表数据量、保留期与清理历史；清理失败必须告警',
+    '<button class="btn danger" onclick="cleanNow()">立即清理</button>')+
+    card('数据量与保留期','','<div class="card-b tight"><table><thead><tr><th>表 / 数据</th><th>当前行数</th><th>最早记录</th><th>保留期</th><th>清理方式</th></tr></thead><tbody>'+
+      RETENTION.map(r=>'<tr><td><span class="mono" style="font-size:12px">'+r.t+'</span><div class="subtext">'+r.label+'</div></td><td>'+r.rows+'</td><td class="mono" style="font-size:12px">'+r.earliest+'</td><td>'+r.keep+' '+r.unit+'</td><td class="mini">'+(r.t==='audit_log'?'每日 03:00，清理前归档 JSONL':r.t==='refresh_log'?'每日 03:00，分批 5000 条':r.t==='soft_delete'?'到期硬删除':'过期即删')+'</td></tr>').join('')+
+      '</tbody></table></div>')+
+    card('清理执行历史','失败不静默','<div class="card-b tight"><table><thead><tr><th>时间</th><th>表</th><th>删除条数</th><th>结果</th><th>耗时</th><th>备注</th></tr></thead><tbody>'+
+      CLEAN_HISTORY.map(c=>'<tr><td class="mono" style="font-size:12px">'+c.at+'</td><td class="mono" style="font-size:12px">'+c.table+'</td><td>'+c.deleted+'</td><td>'+statusBadge(c.status)+'</td><td class="mono" style="font-size:12px">'+c.dur+'</td><td class="mini">'+(c.err?'<span style="color:var(--red)">'+c.err+'</span>':(c.archived?'归档 '+c.archived:'—'))+'</td></tr>').join('')+
+      '</tbody></table></div>')+
+    notice('造 100 条 91 天前的日志，跑清理后应剩 0 条，且清理条数写日志；修改保留期后下一轮按新值执行。','info')+
+    footer();
+}
+function cleanNow(){
+  confirmDanger('立即清理 · 二次确认',{
+    html:'将按当前保留期删除 <b>refresh_log（90 天前）、audit_log（180 天前，先归档）、session（过期）</b>。删除不可恢复，操作写审计。',
+    name:'CLEAN',label:'输入 CLEAN 确认',okText:'开始清理',action:'立即清理'
+  });
+}
+
+/* 回收站 */
+function viewRecycle(){
+  const rows=RECYCLE.map(r=>'<tr data-s="'+esc(r.name+' '+r.type+' '+r.by)+'"><td class="stick-l"><div class="rowtitle">'+esc(r.name)+'</div><div class="subtext">'+esc(r.reason)+'</div></td>'+
+    '<td><span class="tag">'+r.type+'</span></td><td>'+esc(r.by)+'</td><td class="mono" style="font-size:12px">'+r.at+'</td>'+
+    '<td>'+r.left+' 天</td><td class="stick-r"><div class="cell-actions"><button class="btn sm" onclick="demo(\'恢复 '+esc(r.name)+'\')">恢复</button>'+
+    '<button class="btn sm danger" onclick="purgeRecycle(\''+r.id+'\')">彻底删除</button></div></td></tr>').join('');
+  return pageHead('回收站','软删资源 30 天内可恢复；硬删除仅超管在此执行',
+    '<span class="badge gray">'+RECYCLE.length+' 项</span>')+
+    notice('删除后 5 秒内可撤销（软删）；撤销本身也写审计。删除超管、清空审计属「极高风险」，页面禁止，只能走运维脚本 + 外部审批。','warn')+
+    card('已删除资源','','<div class="tb-tools">'+searchBox('搜索名称…')+'<div class="spacer"></div><span class="cnt" id="cnt-recycle" data-total="'+RECYCLE.length+'">共 '+RECYCLE.length+' 条</span></div>'+
+      '<div class="card-b tight"><table><thead><tr><th class="stick-l">资源</th><th>类型</th><th>删除人</th><th>删除时间</th><th>剩余</th><th class="stick-r">操作</th></tr></thead><tbody id="rec-tbody">'+(rows||'<tr><td colspan="6">'+emptyBox('回收站为空','♻')+'</td></tr>')+'</tbody></table></div>')+
+    footer();
+}
+
+/* 密钥轮换 */
+function purgeRecycle(id){
+  const r=RECYCLE.find(x=>x.id===id);if(!r)return;
+  confirmDanger('彻底删除 · 不可恢复',{
+    html:'「'+esc(r.name)+'」将被<b>永久删除</b>，不可恢复，且会解除与下游的一切关联。',
+    name:r.name,label:'输入资源名称确认',okText:'彻底删除',action:'彻底删除 '+r.name
+  });
+}
+function viewRotation(){  const apps=APPS.filter(a=>isAdmin());
+  return pageHead('密钥轮换','平台 secretKey / API Key / 加密主密钥三类轮换；全流程记审计',
+    isSuper()?'':'<span class="badge outline">仅平台 secret 可操作</span>')+
+    card('平台 secretKey（应用级）','旧值保留 24 小时（secretKeyPrev），期间先试新值、失败再试旧值',
+      '<div class="card-b tight"><table><thead><tr><th>应用</th><th>平台</th><th>当前 secret</th><th>上次轮换</th><th>双值窗口</th><th>操作</th></tr></thead><tbody>'+
+      apps.map(a=>'<tr><td>'+esc(a.name)+'</td><td>'+platformBadge(a.platform)+'</td><td class="mono" style="font-size:12px">'+esc(a.secret)+'</td><td class="mono" style="font-size:12px">'+a.rotatedAt+'</td>'+
+        '<td>'+(a.prev?'<span class="badge amber">旧值仍有效</span>':'<span class="badge gray">无</span>')+'</td>'+
+        '<td><button class="btn sm" onclick="rotateAppSecret(\''+a.id+'\')">轮换</button></td></tr>').join('')+
+      '</tbody></table></div>')+
+    '<div class="grid g2">'+
+    card('AuthMan API Key','新建 Key + 可选「旧 Key 保留 N 小时」','<div class="card-b">'+kv([['并存窗口','默认 0 秒，可设 24 小时'],['到期行为','旧 Key 自动禁用'],['页面展示','并存状态与倒计时'],['审计','轮换与旧 Key 禁用各记一条']])+
+      '<div style="margin-top:10px"><button class="btn sm" onclick="go(\'apikeys\')">去 API Key 管理 →</button></div></div>')+
+    card('加密主密钥','kid 多版本 + 分批重加密任务','<div class="card-b">'+
+      (isSuper()?kv([['当前 kid','v3'],['任务进度','68% · 1,240 / 1,820'],['失败行','2（原因可见）'],['可续跑','是，中断后从上次位点继续']])+
+      '<div class="segbar" style="margin:12px 0 0"><i style="width:68%;background:var(--primary)"></i></div>'+
+      '<div style="margin-top:12px;display:flex;gap:8px"><button class="btn sm" onclick="demo(\'暂停重加密任务\')">暂停</button><button class="btn sm" onclick="demo(\'继续重加密任务\')">继续</button><button class="btn sm" onclick="rotateMaster()">轮换主密钥</button></div>'
+      :'<div class="mini">仅超管可操作加密主密钥轮换；管理员只能轮换平台 secretKey。</div>')+'</div>')+
+    '</div>'+
+    notice('轮换期间若刷新失败，日志标注 <span class="mono">rotation_window</span> 便于排查；完成后 <span class="mono">strings tokens.db | grep sk-</span> 应无命中。','info')+
+    footer();
+}
+function rotateAppSecret(id){const a=AMAP[id];confirmDanger('轮换平台 secretKey',{
+  html:'为「'+esc(a.name)+'」生成新 secret，旧值保留 <b>24 小时</b>。期间刷新失败会在日志标注 rotation_window。',
+  name:a.name,label:'输入应用名称确认',okText:'轮换',action:'轮换 '+a.name+' 的 secret'});}
+function rotateMaster(){confirmDanger('轮换加密主密钥 · 高风险',{
+  html:'将启用新 kid 并启动全量重加密任务（分批、可续跑）。任务期间新旧 kid 并存；完成后旧 kid 可下线。<b>请确认主密钥已在 KMS / 环境变量中准备好。</b>',
+  name:'ROTATE',label:'输入 ROTATE 确认',okText:'开始轮换',action:'轮换主密钥'});}
+
+/* 我的会话 */
+function viewMe(){
+  const u=currentUser();
+  return pageHead('我的会话','账号安全与登录设备；改密后其他会话立即失效',
+    '<button class="btn" onclick="openPasswordModal(\''+u.id+'\',false)">修改密码</button><button class="btn" onclick="demo(\'退出其他设备\')">退出其他设备</button>')+
+    card('账号','',kv([['姓名',esc(u.name)],['账号','<span class="mono">'+esc(u.username)+'</span>'],
+      ['角色',roleBadge(u.role)],
+      ['数据范围',ROLES[u.role].allAccounts?'全部连接':'负责且已授权的 '+ACCOUNTS.filter(a=>a.owners.includes(u.name)).length+' 个连接'],
+      ['最近登录',esc(u.lastLogin)+' · <span class="mono" style="font-size:12px">'+esc(u.lastIp)+'</span>'],
+      ['会话策略','闲置 30 分钟失效 · 绝对有效期 8 小时']],4))+
+    card('登录设备','显示 IP、UA、最近活跃','<div class="card-b tight"><table><thead><tr><th>IP</th><th>设备</th><th>最近活跃</th><th style="width:110px">操作</th></tr></thead><tbody>'+
+      SESSIONS.map(s=>'<tr><td class="mono" style="font-size:12px">'+esc(s.ip)+'</td><td>'+esc(s.ua)+(s.cur?' <span class="badge green">当前</span>':'')+'</td><td>'+esc(s.last)+'</td><td>'+(s.cur?'<span style="color:var(--faint)">—</span>':'<button class="btn sm" onclick="demo(\'退出该设备\')">退出</button>')+'</td></tr>').join('')+
+      '</tbody></table></div>')+
+    card('安全提示','','<div class="card-b"><div class="mini" style="line-height:2.1">'+
+      '· 密码 argon2id 哈希，最小 12 位，不得与用户名相同，弱口令表拦截。<br>'+
+      '· 连续失败 5 次按「账号 + IP」双维度锁定 15 分钟，锁定与解锁记日志。<br>'+
+      '· 首登 / 超管重置后强制改密，未改密前只能访问改密页。<br>'+
+      '· 系统无匿名访问：除 <span class="mono">/auth/*</span> 与授权结果页外，任何页面都需登录。</div></div>')+
+    footer();
+}
+
+/* 403 / 404 */
+function viewDenied(msg){
+  return '<div class="card"><div class="empty" style="padding:64px 20px"><div class="big">403</div>'+
+    '<h2 style="font-size:18px;color:var(--text);margin-bottom:8px">无权访问</h2>'+
+    '<p style="max-width:560px;margin:0 auto 6px">'+(msg||'当前角色没有该页面的入口，直连 URL 也被后端拒绝。')+'</p>'+
+    '<p style="font-size:12px;color:var(--faint);margin-bottom:16px">换身份可体验差异：右上角「身份」切换。</p>'+
+    '<button class="btn primary" onclick="loginAs(\'u1\')">切换为超级管理员</button></div></div>'+footer();
+}
+function viewNotFound(){
+  return '<div class="card"><div class="empty" style="padding:64px 20px"><div class="big">404</div>'+
+    '<h2 style="font-size:18px;color:var(--text);margin-bottom:8px">未找到</h2>'+
+    '<p style="max-width:520px;margin:0 auto 16px">资源不存在，或它在你的数据范围之外（运营访问他人连接时按 404 处理，避免泄漏存在性）。</p>'+
+    '<button class="btn primary" onclick="go(\'dashboard\')">回到概览</button></div></div>'+footer();
+}
+
+/* ---------------- 危险操作确认（FR-14） ---------------- */
+let dangerToken=null;
+function confirmDanger(title,opt){
+  dangerToken=opt.name;
+  openModal(title,
+    notice(opt.html,'danger')+
+    '<div class="field"><label>'+esc(opt.label||'输入名称确认')+'</label><input id="danger-name" autocomplete="off" oninput="checkDanger(this.value)" placeholder="'+esc(opt.name)+'"></div>'+
+    '<div class="toolbar-hint" style="margin:0">未输入正确名称时确认按钮保持禁用；确认后 5 秒内可撤销（软删）。</div>',
+    '<button class="btn" onclick="closeModal()">取消</button><button class="btn danger" id="danger-ok" disabled onclick="demo(\''+esc(opt.action||'执行操作')+'\')">'+esc(opt.okText||'确认')+'</button>',true);
+}
+function checkDanger(v){
+  const btn=document.getElementById('danger-ok');if(!btn)return;
+  btn.disabled=v.trim()!==dangerToken;
+}
+
+/* ============================================================
+   渲染
+   ============================================================ */
+const VIEWS={
+  dashboard:viewDashboard,me:viewMe,apps:viewApps,'app-detail':viewAppDetail,accounts:viewAccounts,'account-detail':viewAccountDetail,
+  platforms:viewPlatforms,'platform-detail':viewPlatformDetail,developers:viewDevelopers,'developer-detail':viewDeveloperDetail,
+  templates:viewTemplates,'template-detail':viewTemplateDetail,logs:viewLogs,audit:viewAudit,apikeys:viewApiKeys,'apikey-detail':viewApiKeyDetail,
+  restapi:viewRestApi,users:viewUsers,'user-detail':viewUserDetail,roles:viewRoles,system:viewSystem,retention:viewRetention,
+  rotation:viewRotation,recycle:viewRecycle,denied:viewDenied,notfound:viewNotFound
+};
+function render(){
+  const app=$('#app');
+  const page=state.page;
+  if(!state.loggedIn){
+    if(page==='forgot'){app.innerHTML=renderForgot();return;}
+    app.innerHTML=renderLogin_();return;
+  }
+  if(page==='login'){app.innerHTML=renderLogin_();return;}
+  if(page==='forgot'){app.innerHTML=renderForgot();return;}
+  if(page==='force-pwd'){app.innerHTML=renderForcePwd();return;}
+  if(page==='auth-result'){app.innerHTML=renderAuthResult(state.id||'success');return;}
+  if(page!=='denied'&&page!=='notfound'&&!allowed(page)){
+    app.innerHTML='<div class="layout">'+renderSidebar()+'<div class="main">'+renderTopbar()+'<main class="content">'+viewDenied('「'+(PAGE_TITLE[page]||page)+'」不对「'+ROLES[state.role].label+'」开放，后端直接拒绝（非前端隐藏）。')+'</main></div></div>';
+    return;
+  }
+  const view=VIEWS[page]||viewNotFound;
+  app.innerHTML='<div class="layout">'+renderSidebar()+'<div class="main">'+renderTopbar()+'<main class="content">'+view()+'</main></div></div>';
+  bindEye();
+  const q=state.q[page];if(q)setQ(q);
+}
+
+/* 1s tick：倒计时纯本地计算，不轮询（FR-18） */
+setInterval(()=>{if(!state.loggedIn)return;tickCountdowns();const c=document.querySelector('.clock b');if(c){const d=new Date(serverNow());c.textContent=pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());}},1000);
+/* 恢复可见时重新校准 offset */
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'){skewAnchor=Date.now();render();}
+});
+window.addEventListener('hashchange',()=>{});
+/* 首屏支持深链：#/page 或 #/page/id */
+(function(){const r=parseHash();if(r.page&&PAGE_TITLE[r.page]){state.page=r.page;state.id=r.id;}})();
+render();
+</script>
+</body>
+</html>

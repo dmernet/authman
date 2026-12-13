@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1010" width="1280" height="1010" font-family="'PingFang SC','Microsoft YaHei',system-ui,-apple-system,sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/>
+    </marker>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="1280" height="1010" fill="#ffffff"/>
+
+  <!-- 标题 -->
+  <text x="40" y="46" font-size="28" font-weight="700" fill="#0f172a">AuthMan 系统架构图</text>
+  <text x="40" y="74" font-size="14" fill="#64748b">第三方平台 OAuth Token 集中托管 · 自动巡检刷新 · 统一取用</text>
+  <rect x="1060" y="24" width="180" height="38" rx="19" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="1150" y="49" font-size="15" font-weight="700" fill="#4338ca" text-anchor="middle">版本 v1.0</text>
+  <line x1="40" y1="88" x2="1240" y2="88" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- ============ 层 1：客户端 ============ -->
+  <rect x="40" y="100" width="1200" height="100" rx="12" fill="#f0f7ff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="56" y="120" font-size="12" font-weight="700" fill="#1e40af">客户端层</text>
+
+  <g filter="url(#sh)">
+    <rect x="56" y="130" width="370" height="56" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.3"/>
+    <rect x="451" y="130" width="370" height="56" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.3"/>
+    <rect x="846" y="130" width="370" height="56" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.3"/>
+  </g>
+  <text x="70" y="153" font-size="14" font-weight="700" fill="#0f172a">投放运营（浏览器）</text>
+  <text x="70" y="173" font-size="11.5" fill="#64748b">配置平台回调地址 · 手动发起授权</text>
+  <text x="465" y="153" font-size="14" font-weight="700" fill="#0f172a">下游业务程序</text>
+  <text x="465" y="173" font-size="11.5" fill="#64748b">GET /get 取 token → 调用平台业务 API</text>
+  <text x="860" y="153" font-size="14" font-weight="700" fill="#0f172a">管理员（浏览器）</text>
+  <text x="860" y="173" font-size="11.5" fill="#64748b">/admin 增删改查 · 手工刷新</text>
+
+  <!-- 箭头 1→2 -->
+  <path d="M 640 202 L 640 230" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="652" y="221" font-size="11.5" fill="#64748b">授权 / 取 token / 管理</text>
+
+  <!-- ============ 层 2：API 与接入 ============ -->
+  <rect x="40" y="234" width="1200" height="112" rx="12" fill="#f0f7ff" stroke="#bfdbfe" stroke-width="1.5"/>
+  <text x="56" y="254" font-size="12" font-weight="700" fill="#1e40af">API 与接入层</text>
+
+  <g filter="url(#sh)">
+    <rect x="56" y="266" width="275" height="68" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.3"/>
+    <rect x="349" y="266" width="275" height="68" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.3"/>
+    <rect x="642" y="266" width="275" height="68" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.3"/>
+    <rect x="935" y="266" width="281" height="68" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="1.3"/>
+  </g>
+  <text x="70" y="288" font-size="14" font-weight="700" fill="#0f172a">main.py</text>
+  <text x="70" y="307" font-size="11.5" fill="#64748b">FastAPI 应用装配 · 建表</text>
+  <text x="70" y="324" font-size="11.5" fill="#64748b">lifespan 启停调度器</text>
+  <text x="363" y="288" font-size="14" font-weight="700" fill="#0f172a">app/api/auth.py</text>
+  <text x="363" y="307" font-size="11.5" fill="#64748b">GET /auth/{platform}</text>
+  <text x="363" y="324" font-size="11.5" fill="#64748b">授权跳转 + 回调换 token 入库</text>
+  <text x="656" y="288" font-size="14" font-weight="700" fill="#0f172a">app/api/public.py</text>
+  <text x="656" y="307" font-size="11.5" fill="#64748b">/get · /refresh/{id}</text>
+  <text x="656" y="324" font-size="11.5" fill="#64748b">/check/now 立即巡检</text>
+  <text x="949" y="288" font-size="14" font-weight="700" fill="#0f172a">app/admin.py</text>
+  <text x="949" y="307" font-size="11.5" fill="#64748b">SQLAdmin · /admin 后台</text>
+  <text x="949" y="324" font-size="11.5" fill="#b91c1c">NoAuthBackend（当前无认证）</text>
+
+  <!-- 箭头 2→3 -->
+  <path d="M 640 348 L 640 376" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="652" y="367" font-size="11.5" fill="#64748b">业务调用</text>
+
+  <!-- ============ 层 3：业务服务 ============ -->
+  <rect x="40" y="380" width="1200" height="112" rx="12" fill="#fff1f0" stroke="#fecaca" stroke-width="1.5"/>
+  <text x="56" y="400" font-size="12" font-weight="700" fill="#b91c1c">业务服务层</text>
+
+  <g filter="url(#sh)">
+    <rect x="56" y="412" width="370" height="68" rx="8" fill="#ffffff" stroke="#fca5a5" stroke-width="1.3"/>
+    <rect x="451" y="412" width="370" height="68" rx="8" fill="#ffffff" stroke="#fca5a5" stroke-width="1.3"/>
+    <rect x="846" y="412" width="370" height="68" rx="8" fill="#ffffff" stroke="#fca5a5" stroke-width="1.3"/>
+  </g>
+  <text x="70" y="434" font-size="14" font-weight="700" fill="#0f172a">services/scheduler.py</text>
+  <text x="70" y="453" font-size="11.5" fill="#64748b">AsyncIOScheduler · 每 10 分钟巡检</text>
+  <text x="70" y="470" font-size="11.5" fill="#64748b">max_instances=1 · coalesce=True</text>
+  <text x="465" y="434" font-size="14" font-weight="700" fill="#0f172a">services/tokens.py</text>
+  <text x="465" y="453" font-size="11.5" fill="#64748b">refresh_token_row 刷新单条</text>
+  <text x="465" y="470" font-size="11.5" fill="#64748b">extract_token_fields 字段归一化</text>
+  <text x="860" y="434" font-size="14" font-weight="700" fill="#0f172a">核心规则</text>
+  <text x="860" y="453" font-size="11.5" fill="#64748b">判重 platform + userId · 临期 2h 刷新</text>
+  <text x="860" y="470" font-size="11.5" fill="#64748b">parse_cn_time 北京时间字符串解析</text>
+
+  <!-- 箭头 3→4 -->
+  <path d="M 640 494 L 640 522" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="652" y="513" font-size="11.5" fill="#64748b">按 platform 路由</text>
+
+  <!-- ============ 层 4：平台适配 ============ -->
+  <rect x="40" y="526" width="1200" height="150" rx="12" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1.5"/>
+  <text x="56" y="546" font-size="12" font-weight="700" fill="#7e22ce">平台适配层（策略 + 注册表）</text>
+
+  <rect x="56" y="558" width="1160" height="40" rx="8" fill="#ede9fe" stroke="#c4b5fd" stroke-width="1.2"/>
+  <text x="70" y="583" font-size="12.5" font-weight="700" fill="#581c87">PLATFORM_REGISTRY（key → 适配器单例）　·　BasePlatform 统一接口：get_auth_url / exchange_code / refresh / check_token</text>
+
+  <g filter="url(#sh)">
+    <rect x="56" y="608" width="275" height="52" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.3"/>
+    <rect x="349" y="608" width="275" height="52" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.3"/>
+    <rect x="642" y="608" width="275" height="52" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.3"/>
+    <rect x="935" y="608" width="281" height="52" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.3"/>
+  </g>
+  <text x="70" y="630" font-size="14" font-weight="700" fill="#0f172a">baidu</text>
+  <text x="70" y="648" font-size="11.5" fill="#64748b">百度营销 · authCode + userId</text>
+  <text x="363" y="630" font-size="14" font-weight="700" fill="#0f172a">xiaohongshu</text>
+  <text x="363" y="648" font-size="11.5" fill="#64748b">小红书 · auth_code + state</text>
+  <text x="656" y="630" font-size="14" font-weight="700" fill="#0f172a">qihoo</text>
+  <text x="656" y="648" font-size="11.5" fill="#64748b">360 · 账号密码 MD5 + AES</text>
+  <text x="949" y="630" font-size="14" font-weight="700" fill="#0f172a">juliang</text>
+  <text x="949" y="648" font-size="11.5" fill="#64748b">巨量引擎 · app_id + auth_code</text>
+
+  <!-- 箭头 4→5 -->
+  <path d="M 640 678 L 640 706" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="652" y="697" font-size="11.5" fill="#64748b">令牌读写 / 持久化</text>
+
+  <!-- ============ 层 5：数据 ============ -->
+  <rect x="40" y="710" width="1200" height="104" rx="12" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+  <text x="56" y="730" font-size="12" font-weight="700" fill="#15803d">数据层（由 API / 服务 / 后台直接读写）</text>
+
+  <g filter="url(#sh)">
+    <rect x="56" y="742" width="370" height="58" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
+    <rect x="451" y="742" width="370" height="58" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
+    <rect x="846" y="742" width="370" height="58" rx="8" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
+  </g>
+  <text x="70" y="765" font-size="14" font-weight="700" fill="#0f172a">app/models.py</text>
+  <text x="70" y="784" font-size="11.5" fill="#64748b">Token 模型（13 字段）· token_to_dict()</text>
+  <text x="465" y="765" font-size="14" font-weight="700" fill="#0f172a">app/database.py</text>
+  <text x="465" y="784" font-size="11.5" fill="#64748b">engine · SessionLocal · utcnow()=北京时间朴素值</text>
+  <text x="860" y="765" font-size="14" font-weight="700" fill="#0f172a">SQLite · tokens.db</text>
+  <text x="860" y="784" font-size="11.5" fill="#64748b">本地 data/ · Docker /data/（DB_PATH）</text>
+
+  <!-- ============ 底部说明 ============ -->
+  <rect x="40" y="840" width="580" height="140" rx="12" fill="#fffbeb" stroke="#fde68a" stroke-width="1.5"/>
+  <text x="56" y="862" font-size="12" font-weight="700" fill="#b45309">外部系统（适配层通过 HTTPS 调用）</text>
+  <text x="56" y="885" font-size="11.5" fill="#78350f">· 百度营销　u.baidu.com / api.baidu.com</text>
+  <text x="56" y="906" font-size="11.5" fill="#78350f">· 小红书　　ad.xiaohongshu.com / adapi.xiaohongshu.com</text>
+  <text x="56" y="927" font-size="11.5" fill="#78350f">· 360　　　 openapi.360.cn / api.e.360.cn</text>
+  <text x="56" y="948" font-size="11.5" fill="#78350f">· 巨量引擎　open.oceanengine.com / api.oceanengine.com</text>
+  <text x="56" y="969" font-size="11" fill="#92400e">用途：OAuth 授权 / code 换 token / refresh / 账户有效性校验</text>
+
+  <rect x="640" y="840" width="600" height="140" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="656" y="862" font-size="12" font-weight="700" fill="#334155">关键说明</text>
+  <text x="656" y="885" font-size="11.5" fill="#475569">· 授权现状：链接需运营填入平台开发者后台应用配置，</text>
+  <text x="670" y="902" font-size="11.5" fill="#475569">　再浏览器手动发起（后续版本优化）</text>
+  <text x="656" y="923" font-size="11.5" fill="#b91c1c">· 安全现状：/admin 无认证、/get 返回明文凭据，仅限可信内网</text>
+  <text x="656" y="944" font-size="11.5" fill="#475569">· 版本 v1.0 · 依据 main.py 与 app/ 当前代码整理 · 2026-12-11</text>
+  <text x="656" y="963" font-size="11" fill="#94a3b8">　配色：蓝=接入　红=服务　紫=适配　绿=数据　黄=外部/说明</text>
+
+  <text x="40" y="1000" font-size="10.5" fill="#94a3b8">AuthMan Architecture · v1.0 · 文档描述当前实现，细节以代码为准</text>
+</svg>

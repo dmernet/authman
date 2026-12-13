@@ -1,0 +1,2710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AuthMan 控制台 · 原型 v1.2（OpenAI 风格）</title>
+<style>
+/* ============================================================
+   AuthMan 控制台原型 — 视觉参考 OpenAI Platform Console
+   纯静态：无接口、无存储，交互仅演示
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --ink:#0d0d0d; --ink2:#303030; --ink3:#4f4f4f;
+  --muted:#707070; --faint:#9b9b9b; --ghost:#bdbdbd;
+  --line:#e6e6e6; --line2:#efefef; --line3:#f6f6f6;
+  --bg:#fff; --side:#fafafa; --hover:#f5f5f5; --active:#ececec;
+  --cream:#fdf8ec; --cream-line:#f3e6c8; --gold:#f5d68c; --gold-ink:#3b2c05;
+  --green:#17663a; --green-bg:#eef7f1;
+  --warn:#8a5a00; --warn-bg:#fdf6e7;
+  --bad:#a8321f; --bad-bg:#fdf1ee;
+  --info:#1f4e8c; --info-bg:#eff4fc;
+  --sh:0 1px 2px rgba(0,0,0,.04);
+  --r:12px;
+}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font-size:13px; line-height:1.5; letter-spacing:-.006em;
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+}
+h1,h2,h3,h4,h5,p,dl,dd,dt{margin:0}
+ul{margin:0;padding:0;list-style:none}
+a{color:inherit;text-decoration:none;cursor:pointer}
+button{font-family:inherit}
+::selection{background:#e6e6e6}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#dedede;border-radius:10px;border:3px solid #fff;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#c9c9c9;background-clip:padding-box;border:3px solid #fff}
+*{scrollbar-width:thin;scrollbar-color:#dedede transparent}
+
+/* ---------- 通用 ---------- */
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:12px;letter-spacing:0}
+.num{font-variant-numeric:tabular-nums}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+.sm{font-size:12px}.xs{font-size:11.5px}
+.strong{font-weight:560}
+.grow{flex:1;min-width:0}
+.row{display:flex;align-items:center;gap:8px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.sp{flex:1}
+.hr{height:1px;background:var(--line2);margin:16px 0}
+.ic{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:currentColor;flex:0 0 auto}
+
+/* ---------- 骨架 ---------- */
+.app{display:flex;min-height:100vh;align-items:stretch}
+.side{
+  width:248px;flex:0 0 248px;background:var(--side);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:30;
+}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{width:100%;max-width:1180px;margin:0 auto;padding:22px 30px 30px;flex:1;display:flex;flex-direction:column}
+.content>.view{flex:0 0 auto;padding-bottom:24px}
+
+/* ---------- 侧栏 ---------- */
+.shead{display:flex;align-items:center;gap:4px;padding:9px 10px 7px}
+.proj{display:flex;align-items:center;gap:7px;padding:5px 7px;border-radius:7px;cursor:pointer;min-width:0;flex:1}
+.proj:hover{background:var(--hover)}
+.pmark{width:20px;height:20px;border-radius:5px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:10.5px;font-weight:700;flex:0 0 auto}
+.pname{font-size:13px;font-weight:560;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.proj .ic{width:13px;height:13px;color:var(--faint);flex:0 0 auto}
+.ib{width:28px;height:28px;border:0;background:transparent;border-radius:7px;display:grid;place-items:center;color:var(--ink3);cursor:pointer;flex:0 0 auto;transition:background .14s}
+.ib:hover{background:var(--hover);color:var(--ink)}
+.ib .ic{width:16px;height:16px}
+.nav{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 8px 10px}
+.nav::-webkit-scrollbar{width:8px}
+.nav::-webkit-scrollbar-thumb{border:2px solid var(--side);background:#dcdcdc;background-clip:padding-box}
+.nitem{display:flex;align-items:center;gap:9px;height:31px;padding:0 9px;border-radius:6px;font-size:13px;color:var(--ink2);cursor:pointer;user-select:none;white-space:nowrap;transition:background .12s,color .12s}
+.nitem .ic{width:16px;height:16px;color:#6a6a6a;transition:color .12s}
+.nitem:hover{background:var(--hover)}
+.nitem.on{background:var(--active);color:var(--ink);font-weight:520}
+.nitem.on .ic{color:var(--ink)}
+.nitem .cnt{margin-left:auto;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.nitem .tag{margin-left:auto;font-size:10px;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);background:#fff;border-radius:4px;padding:0 4px;line-height:15px}
+.ndiv{height:1px;background:#ededed;margin:7px 8px}
+.nfoot{flex:0 0 auto;padding:2px 8px 10px}
+
+/* 侧栏促销卡（对应 Add credits） */
+.promo{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px 12px;margin-bottom:8px}
+.promo h4{font-size:12.5px;font-weight:560;letter-spacing:-.005em}
+.promo p{font-size:11.5px;line-height:1.55;color:var(--muted);margin:3px 0 9px}
+.promo .x{position:absolute;top:5px;right:5px;width:22px;height:22px;border:0;background:transparent;border-radius:5px;display:grid;place-items:center;color:var(--faint);cursor:pointer}
+.promo .x:hover{background:var(--hover);color:var(--ink)}
+.promo .x .ic{width:13px;height:13px}
+.who{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer}
+.who:hover{background:var(--hover)}
+.ava{width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:560;flex:0 0 auto}
+.who .nm{font-size:12.5px;font-weight:540;line-height:1.25}
+.who .rl{font-size:11px;color:var(--muted);line-height:1.3}
+.who .ic{width:14px;height:14px;color:var(--faint);margin-left:auto}
+
+/* ---------- 顶栏 ---------- */
+.top{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:6px;padding:0 30px;border-bottom:1px solid var(--line2);position:sticky;top:0;background:rgba(255,255,255,.96);z-index:20}
+.crumb{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--faint);min-width:0}
+.crumb a{color:var(--muted)}
+.crumb a:hover{color:var(--ink)}
+.crumb b{color:var(--ink3);font-weight:520}
+.crumb .sep{color:var(--ghost)}
+.tlink{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--ink3);padding:5px 8px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.tlink:hover{background:var(--hover);color:var(--ink)}
+.tlink .ic{width:14px;height:14px;color:var(--faint)}
+/* 右上角身份切换：纯平面，无边框无底色 */
+.rolepill{border:0;background:transparent;color:var(--ink2);font-size:12.5px;font-weight:520;gap:4px;padding:5px 6px}
+.rolepill:hover{background:var(--hover);color:var(--ink)}
+.rolepill .ic{width:13px;height:13px;color:var(--ghost)}
+.rolepill:hover .ic{color:var(--muted)}
+.tclock{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--faint);padding:4px 8px;border-radius:7px;font-variant-numeric:tabular-nums}
+.tclock .ic{width:13px;height:13px}
+.tdiv{width:1px;height:20px;background:var(--line);margin:0 4px}
+.menubtn{display:none}
+
+/* ---------- 页头 ---------- */
+.pg{display:flex;align-items:flex-start;gap:16px;margin:2px 0 18px}
+.pg h1{font-size:27px;line-height:1.22;font-weight:600;letter-spacing:-.024em}
+.pg p{margin-top:6px;font-size:13px;color:var(--muted);line-height:1.6;max-width:74ch}
+.pg .r{margin-left:auto;display:flex;align-items:center;gap:8px;padding-top:3px;flex:0 0 auto}
+.back{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);margin-bottom:9px;padding:2px 6px 2px 0;border-radius:6px}
+.back:hover{color:var(--ink)}
+.back .ic{width:13px;height:13px}
+.sect{display:flex;align-items:center;gap:10px;margin:26px 0 10px}
+.sect h2{font-size:13px;font-weight:600;letter-spacing:-.005em}
+.sect .r{margin-left:auto;display:flex;align-items:center;gap:6px}
+
+/* ---------- 按钮 ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 13px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font-size:12.5px;font-weight:520;cursor:pointer;white-space:nowrap;transition:background .14s,border-color .14s,color .14s}
+.btn:hover{background:#f7f7f7}
+.btn:active{transform:translateY(.5px)}
+.btn .ic{width:14px;height:14px}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.dark:hover{background:#262626;border-color:#262626}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);font-weight:560}
+.btn.gold:hover{background:#f2cf7c}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink3)}
+.btn.ghost:hover{background:var(--hover);color:var(--ink)}
+.btn.danger{color:var(--bad);border-color:#f1d6d1}
+.btn.danger:hover{background:#fdf5f3}
+.btn.sm{height:27px;padding:0 10px;font-size:12px;gap:5px}
+.btn.sm .ic{width:13px;height:13px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.42;pointer-events:none}
+.btn.link{padding:0;height:auto;border:0;background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:12.5px}
+.lnk{color:var(--ink3);border-bottom:1px solid var(--line);padding-bottom:1px;cursor:pointer}
+.lnk:hover{color:var(--ink);border-color:var(--ghost)}
+
+/* ---------- 分段控件 / 页签 / 筛选 ---------- */
+.seg{display:inline-flex;background:#f5f5f5;border:1px solid var(--line);border-radius:999px;padding:2px;gap:1px}
+.seg button{height:25px;padding:0 11px;border:0;background:transparent;border-radius:999px;font-size:12.5px;color:var(--muted);cursor:pointer;font-weight:500;transition:.14s;white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.07)}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:9px 0 10px;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:1.5px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color .14s,border-color .14s}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);font-weight:560;border-bottom-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12.5px;color:var(--ink3);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:.14s;white-space:nowrap}
+.chip:hover{background:#fafafa;border-color:#dcdcdc}
+.chip.on{background:#f1f1f1;border-color:#dcdcdc;color:var(--ink);font-weight:530}
+.chip .ic{width:13px;height:13px;color:var(--faint)}
+
+/* ---------- 表单 ---------- */
+.input,.sel{height:32px;width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px;font-size:13px;color:var(--ink);font-family:inherit;transition:border-color .14s,box-shadow .14s}
+.input::placeholder{color:var(--ghost)}
+.input:focus,.sel:focus{outline:none;border-color:#b9b9b9;box-shadow:0 0 0 3px rgba(0,0,0,.045)}
+.sel{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239b9b9b' stroke-width='2' stroke-linecap='round'><path d='m5.5 9 6.5 6.5L18.5 9'/></svg>");background-repeat:no-repeat;background-position:right 9px center;padding-right:26px;cursor:pointer}
+.search{position:relative;flex:1;max-width:280px}
+.search .ic{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--faint);pointer-events:none}
+.search .input{height:30px;padding-left:29px}
+.field{margin-bottom:13px}
+.field>label{display:block;font-size:12.5px;color:var(--ink3);margin-bottom:5px;font-weight:500}
+.field .hint{font-size:11.5px;color:var(--faint);margin-top:4px;line-height:1.5}
+.req{color:var(--bad)}
+.switch{position:relative;width:34px;height:20px;border-radius:999px;background:#dcdcdc;border:0;cursor:pointer;transition:background .16s;flex:0 0 auto;padding:0}
+.switch::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .16s}
+.switch.on{background:var(--ink)}
+.switch.on::after{transform:translateX(14px)}
+
+/* ---------- 卡片 ---------- */
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.ch{display:flex;align-items:center;gap:9px;padding:12px 18px;border-bottom:1px solid var(--line2);min-height:46px}
+.ch h3{font-size:13.5px;font-weight:580;letter-spacing:-.006em}
+.ch .s{font-size:12px;color:var(--faint)}
+.ch .r{margin-left:auto;display:flex;align-items:center;gap:6px}
+.cb{padding:16px 18px}
+.cb.flush{padding:0}
+.cb.tight{padding:6px 0}
+.card.dashed{border-style:dashed;border-color:#dcdcdc;background:#fff}
+
+/* ---------- 指标网格（参考 console 的 3×2 细线网格） ---------- */
+.mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+.mcell{padding:14px 18px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0;transition:background .14s}
+.mcell:hover{background:#fcfcfc}
+.mcell:nth-child(3n){border-right:0}
+.mcell:nth-last-child(-n+3){border-bottom:0}
+.mcell .mlab{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink3);white-space:nowrap}
+.mcell .mlab .ic{width:11px;height:11px;color:var(--ghost)}
+.mcell .mval{font-size:23px;font-weight:600;letter-spacing:-.025em;margin:6px 0 13px;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:4px}
+.mcell .mval small{font-size:12px;font-weight:500;color:var(--faint);letter-spacing:0}
+.mcell .mfoot{font-size:11.5px;color:var(--faint);margin-top:7px}
+.mcell.cream{background:var(--cream)}
+.mcell.cream:hover{background:#fdf6e4}
+.mcell.cream .mlab{color:#6b5220}
+.mtrack{height:2px;background:#ebebeb;border-radius:2px;position:relative}
+.mtrack.gold{background:#f0e5cc}
+.mtrack i{position:absolute;left:0;top:0;height:2px;border-radius:2px;background:var(--ink);width:var(--w,0%);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.mtrack i::after{content:'';position:absolute;right:-3.5px;top:-3px;width:8px;height:8px;border-radius:50%;background:inherit;box-shadow:0 0 0 3px #fff}
+.mtrack.zero i{width:0}
+.mtrack.zero::after{content:'—';position:absolute;right:0;top:-16px;font-size:11px;color:var(--faint)}
+.meter{height:4px;background:#efefef;border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:4px;background:var(--ink);transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.meter.green i{background:#3f9e6a}.meter.amber i{background:#d9a441}.meter.red i{background:#cc5a45}
+
+/* ---------- 表格 ---------- */
+.tw{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{text-align:left;font-size:11.5px;font-weight:530;color:var(--faint);padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fff;letter-spacing:.005em}
+table.t td{padding:11px 14px;border-bottom:1px solid var(--line2);vertical-align:middle;color:var(--ink2)}
+table.t tbody tr:last-child td{border-bottom:0}
+table.t tbody tr:hover td{background:#fcfcfc}
+table.t tr.on td{background:#fafafa}
+table.t tr.detail td{background:#fafafa;border-bottom:1px solid var(--line2);padding:14px 16px}
+table.t tr.detail:hover td{background:#fafafa}
+table.t .num,table.t th.num,table.t td.num{text-align:right;font-variant-numeric:tabular-nums}
+.cell{display:flex;align-items:center;gap:9px;min-width:0}
+.cell .nm{font-weight:520;color:var(--ink);line-height:1.35}
+.cell .sub{font-size:11.5px;color:var(--faint);line-height:1.35;margin-top:1px}
+.acts{display:flex;gap:5px;justify-content:flex-end;align-items:center}
+.acts .btn{opacity:.75}
+table.t tr:hover .acts .btn{opacity:1}
+.sorth{cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:4px}
+.sorth:hover{color:var(--ink3)}
+.sorth .ar{font-size:8px;line-height:1;color:#cfcfcf}
+.sorth.on{color:var(--ink3)}
+.sorth.on .ar{color:var(--ink3)}
+.tile{display:inline-grid;place-items:center;border-radius:7px;font-size:9.5px;font-weight:700;letter-spacing:-.02em;flex:0 0 auto}
+
+/* ---------- 徽标 ---------- */
+.bdg{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:520;background:#f4f4f4;color:var(--ink3);white-space:nowrap;line-height:1}
+.bdg i{width:5px;height:5px;border-radius:50%;background:currentColor}
+.bdg.ok{background:var(--green-bg);color:var(--green)}
+.bdg.warn{background:var(--warn-bg);color:var(--warn)}
+.bdg.bad{background:var(--bad-bg);color:var(--bad)}
+.bdg.info{background:var(--info-bg);color:var(--info)}
+.bdg.plain{background:#f4f4f4;color:var(--muted)}
+.bdg.new{background:#f2f0ff;color:#5b47c9}
+.pulse{position:relative}
+.pulse::before{content:'';position:absolute;inset:-3px;border-radius:50%;background:currentColor;opacity:.25;animation:ping 1.9s cubic-bezier(0,0,.2,1) infinite}
+
+/* ---------- 详情列表 ---------- */
+.kv{--kw:150px}
+.kv>div{display:grid;grid-template-columns:var(--kw) minmax(0,1fr);gap:16px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13px;align-items:baseline}
+.kv>div:last-child{border-bottom:0}
+.kv dt{font-size:12.5px;color:var(--muted)}
+.kv dd{color:var(--ink2);min-width:0;word-break:break-word}
+.kv.two>div{grid-template-columns:calc(var(--kw) - 10px) minmax(0,1fr) calc(var(--kw) - 10px) minmax(0,1fr)}
+.kv.plain>div{border-bottom:0;padding:5px 0}
+
+/* ---------- 设置行（Project Settings 风格） ---------- */
+.srow{display:flex;align-items:flex-start;gap:28px;padding:16px 0;border-bottom:1px solid var(--line2)}
+.srow:last-child{border-bottom:0}
+.srow .l{flex:1;min-width:0}
+.srow h4{font-size:13px;font-weight:560;letter-spacing:-.004em}
+.srow p{font-size:12.5px;color:var(--muted);line-height:1.62;margin-top:3px;max-width:64ch}
+.srow .r{flex:0 0 auto;padding-top:1px;display:flex;align-items:center;gap:8px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fact{border:1px solid var(--line);border-radius:10px;padding:14px 15px;background:#fff}
+.fact .h{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:550}
+.fact .h .ic{width:14px;height:14px;color:var(--ink3)}
+.fact p{font-size:11.5px;color:var(--muted);line-height:1.62;margin-top:5px}
+.sumstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:16px;background:#fff}
+.sumstrip>div{padding:12px 16px;border-right:1px solid var(--line)}
+.sumstrip>div:last-child{border-right:0}
+.sumstrip .k{font-size:11.5px;color:var(--muted)}
+.sumstrip .v{font-size:17px;font-weight:600;letter-spacing:-.02em;margin-top:3px;font-variant-numeric:tabular-nums}
+.listcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.split{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px;align-items:start}
+.split.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+/* 同一列中纵向堆叠的版块之间留出距离，避免卡片贴在一起 */
+.card+.card{margin-top:16px}
+.grid2>.card+.card,.grid3>.card+.card,.dashes>.card+.card,.withrail>.card+.card,.split>.card+.card{margin-top:0}
+@media(max-width:1000px){.facts,.grid3{grid-template-columns:minmax(0,1fr)}.grid2,.split,.split.even{grid-template-columns:minmax(0,1fr)}.sumstrip{grid-template-columns:repeat(2,minmax(0,1fr))}.sumstrip>div:nth-child(2n){border-right:0}}
+.sect-t{font-size:14px;font-weight:600;letter-spacing:-.012em;margin-bottom:2px}
+.sect-s{font-size:12.5px;color:var(--muted);margin-bottom:4px}
+
+/* ---------- 提示条 ---------- */
+.note{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:9px;background:#fafafa;border:1px solid var(--line2);font-size:12.5px;line-height:1.62;color:var(--ink3)}
+.note .ic{width:15px;height:15px;margin-top:1px;flex:0 0 auto;color:var(--muted)}
+.note b{font-weight:560;color:var(--ink)}
+.note.warn{background:var(--cream);border-color:var(--cream-line);color:#5f4a1c}
+.note.warn .ic{color:#a67c1a}
+.note.bad{background:var(--bad-bg);border-color:#f3ddd8;color:#7d2c1e}
+.note.bad .ic{color:var(--bad)}
+.note.ok{background:var(--green-bg);border-color:#dcece2;color:#1b5c3a}
+.note.ok .ic{color:var(--green)}
+
+/* ---------- 代码块 ---------- */
+.code{background:#0e0e0e;border-radius:10px;overflow:hidden;border:1px solid #1c1c1c}
+.code .h{display:flex;align-items:center;gap:8px;padding:8px 11px 8px 13px;border-bottom:1px solid rgba(255,255,255,.08);font-size:11.5px;color:rgba(255,255,255,.5);letter-spacing:.01em}
+.code .h .cp{margin-left:auto;display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;border:1px solid rgba(255,255,255,.14);background:transparent;color:rgba(255,255,255,.66);font-size:11px;cursor:pointer;font-family:inherit}
+.code .h .cp:hover{background:rgba(255,255,255,.08);color:#fff}
+.code .h .cp .ic{width:12px;height:12px}
+.code pre.wrap{white-space:pre-wrap;word-break:break-all}
+.code pre{margin:0;padding:12px 14px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-size:11.8px;line-height:1.8;color:#e4e4e4;white-space:pre;tab-size:2}
+.code .k{color:#8ab4f8}.code .s{color:#a7d5a8}.code .c{color:#7c7c7c}.code .n{color:#e0af68}
+.code.light{background:#fff;border-color:#e9e9e9}
+.code.light .h{border-color:var(--line2);color:var(--faint)}
+.code.light .h .cp{border-color:var(--line);color:var(--muted)}
+.code.light .h .cp:hover{background:#f0f0f0;color:var(--ink)}
+.code.light pre{color:var(--ink2)}
+.code.light .k{color:#3b5bdb}.code.light .s{color:#2f7d4f}.code.light .c{color:#9b9b9b}.code.light .n{color:#9a5b00}
+.pill-code{display:inline-flex;align-items:center;gap:4px;background:#f5f5f5;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--ink2)}
+
+/* ---------- 轮播横幅（黑底星空） ---------- */
+.banner{position:relative;background:#080808;border-radius:12px;overflow:hidden;color:#fff;margin-bottom:20px;min-height:138px;display:flex;align-items:center;padding:24px 26px;border:1px solid #161616}
+.banner .sky{position:absolute;inset:0;pointer-events:none}
+.banner .sky svg{width:100%;height:100%;display:block}
+.banner .glow{position:absolute;inset:0;background:
+  radial-gradient(58% 110% at 84% 128%,rgba(126,156,255,.46),transparent 64%),
+  radial-gradient(34% 70% at 98% 56%,rgba(255,255,255,.16),transparent 72%),
+  radial-gradient(34% 56% at 62% 124%,rgba(168,138,255,.26),transparent 72%)}
+.banner .in{position:relative;z-index:2;max-width:min(560px,100%)}
+.banner .kick{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.44);margin-bottom:7px}
+.banner h3{font-size:17px;font-weight:580;letter-spacing:-.014em}
+.banner p{font-size:12.5px;color:rgba(255,255,255,.62);margin-top:5px;line-height:1.6}
+.banner .b{padding-top:14px}
+.banner .btn{background:#fff;border-color:#fff;color:#0d0d0d;height:30px}
+.banner .btn:hover{background:#ececec;border-color:#ececec}
+.banner .x{position:absolute;right:10px;top:10px;width:26px;height:26px;border:0;background:transparent;border-radius:6px;color:rgba(255,255,255,.45);cursor:pointer;display:grid;place-items:center;z-index:3}
+.banner .x:hover{background:rgba(255,255,255,.1);color:#fff}
+.banner .x .ic{width:14px;height:14px}
+
+/* ---------- 右栏（Recommended models 风格） ---------- */
+.withrail{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:30px;align-items:start}
+.rail{position:sticky;top:72px;align-self:start}
+.rh{font-size:12.5px;font-weight:600;margin:0 0 10px;letter-spacing:-.004em}
+.rh.mt{margin-top:28px}
+.ritem{display:flex;gap:9px;padding:6px 0;align-items:flex-start}
+.ritem .tile{width:26px;height:26px;border-radius:7px;font-size:9px}
+.ritem .ico{width:26px;height:22px;display:grid;place-items:center;color:var(--ink3)}
+.ritem .ico .ic{width:15px;height:15px}
+.ritem h5{font-size:12.5px;font-weight:540;display:flex;align-items:center;gap:5px;line-height:1.3}
+.ritem p{font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:1px}
+.ritem a{display:block}
+.ritem:hover h5{text-decoration:underline;text-underline-offset:2px}
+
+/* ---------- 快捷卡片（Create agent 风格） ---------- */
+.dashes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dash{border:1px dashed #dcdcdc;border-radius:10px;padding:15px 16px 17px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s}
+.dash:hover{border-color:#c6c6c6;background:#fcfcfc}
+.dash .plus{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink3);margin-bottom:11px}
+.dash .plus .ic{width:13px;height:13px}
+.dash h4{font-size:12.5px;font-weight:550}
+.dash p{font-size:11.5px;color:var(--muted);line-height:1.55;margin-top:3px}
+
+/* ---------- 列表行（dashboard 区块） ---------- */
+.lrows{border-top:1px solid var(--line2)}
+.lrow{display:flex;align-items:center;gap:11px;padding:11px 2px;border-bottom:1px solid var(--line2);cursor:pointer;transition:background .12s}
+.lrow:hover{background:#fcfcfc}
+.lrow:last-child{border-bottom:0}
+.lrow .meta{margin-left:auto;text-align:right;flex:0 0 auto}
+.lrow .meta .m1{font-size:12px;color:var(--ink3);font-variant-numeric:tabular-nums}
+.lrow .meta .m2{font-size:11px;color:var(--faint);margin-top:1px}
+
+/* ---------- 图例 / 柱图 ---------- */
+.bars{display:flex;align-items:flex-end;gap:9px;height:112px;padding-top:6px}
+.bars .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:5px;position:relative}
+.bars .b i{display:block;width:100%;max-width:38px;border-radius:3px 3px 1px 1px;background:#ececec;transform-origin:bottom;animation:grow .55s cubic-bezier(.2,.8,.2,1) both}
+.bars .b i.hi{background:var(--ink)}
+.bars .b span{font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.bars-x{display:flex;gap:9px;margin-top:6px}
+.bars-x span{flex:1;text-align:center;font-size:10.5px;color:var(--faint);white-space:nowrap}
+
+/* ---------- 空态 / 错误页 ---------- */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 20px}
+.empty h4{font-size:13.5px;font-weight:560;margin-top:14px}
+.empty p{font-size:12.5px;color:var(--muted);margin-top:5px;max-width:46ch;line-height:1.65}
+.errpage{max-width:520px;margin:44px auto;text-align:center}
+.errpage .ecode{font-size:44px;font-weight:600;letter-spacing:-.04em;color:var(--ink);line-height:1}
+.errpage h1{font-size:17px;font-weight:560;margin-top:14px}
+.errpage p{font-size:13px;color:var(--muted);margin-top:7px;line-height:1.65}
+.errpage .b{display:flex;gap:8px;justify-content:center;margin-top:18px}
+
+/* ---------- 登录 / 结果页 ---------- */
+.solo{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px;background:#fff;position:relative}
+.solo .brand{display:flex;align-items:center;gap:8px;margin-bottom:22px}
+.solo .brand .pmark{width:26px;height:26px;border-radius:7px;font-size:12px}
+.solo .brand b{font-size:14px;font-weight:600}
+.authcard{width:372px;max-width:calc(100vw - 40px)}
+.authcard h1{font-size:21px;font-weight:600;letter-spacing:-.02em;text-align:center}
+.authcard .sub{font-size:12.5px;color:var(--muted);text-align:center;margin-top:6px}
+.authcard .body{margin-top:22px}
+.authcard .input{height:38px}
+.authcard .btn{height:38px}
+.authfoot{font-size:11.5px;color:var(--faint);text-align:center;margin-top:18px;line-height:1.7}
+.divider{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--faint);font-size:11.5px}
+.divider::before,.divider::after{content:'';height:1px;background:var(--line);flex:1}
+.bigmark{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;margin:0 auto 16px}
+.bigmark.ok{background:var(--green-bg);color:var(--green)}
+.bigmark.bad{background:var(--bad-bg);color:var(--bad)}
+.bigmark .ic{width:23px;height:23px;stroke-width:2}
+.rescard{width:430px;max-width:calc(100vw - 40px)}
+.resk{border:1px solid var(--line);border-radius:10px;padding:6px 14px;margin-top:18px;background:#fff}
+
+/* ---------- 弹窗 / Toast / 进度条 ---------- */
+.overlay{position:fixed;inset:0;background:rgba(12,12,12,.34);backdrop-filter:blur(2px);display:flex;align-items:flex-start;justify-content:center;padding:8vh 20px 40px;z-index:100}
+.modal{width:440px;max-width:100%;background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.22);overflow:hidden;animation:pop .18s cubic-bezier(.2,.8,.2,1) both}
+.modal-h{display:flex;align-items:center;gap:10px;padding:15px 18px 12px}
+.modal-h h3{font-size:14px;font-weight:580;flex:1}
+.modal-b{padding:2px 18px 6px;max-height:min(62vh,500px);overflow:auto}
+.modal-f{display:flex;justify-content:flex-end;gap:8px;padding:14px 18px 16px}
+.modal .close{width:26px;height:26px;border:0;background:transparent;border-radius:6px;display:grid;place-items:center;color:var(--faint);cursor:pointer}
+.modal .close:hover{background:var(--hover);color:var(--ink)}
+.modal .close .ic{width:14px;height:14px}
+.toast-wrap{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.toast{display:flex;align-items:center;gap:8px;background:#0d0d0d;color:#fff;font-size:12.5px;padding:9px 15px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.22);animation:toastIn .22s cubic-bezier(.2,.8,.2,1) both;max-width:92vw}
+.toast .ic{width:14px;height:14px;flex:0 0 auto}
+.toast.warn{background:#3a2f14;color:#f7e6bd}
+.toast.out{animation:toastOut .2s ease both}
+.pbar{position:fixed;top:0;left:0;height:2px;width:0;background:var(--ink);z-index:150;opacity:0;transition:width .25s ease,opacity .3s}
+.pbar.on{opacity:1}
+.app.focus .side{display:none}
+.docnav{display:flex;flex-direction:column;gap:1px}
+.docnav-t{font-size:11px;color:var(--faint);padding:12px 8px 5px;letter-spacing:.04em}
+.docnav-a{font-size:12.5px;color:var(--muted);padding:5px 8px;border-radius:6px;cursor:pointer;display:block}
+.docnav-a:hover{background:var(--hover);color:var(--ink)}
+.docnav-a.on{background:var(--active);color:var(--ink);font-weight:520}
+.foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--line2);display:flex;flex-wrap:wrap;gap:6px 18px;font-size:11px;color:var(--faint)}
+.foot b{color:var(--ink3);font-weight:560}
+.foot .r{margin-left:auto}
+
+/* ---------- 动效 ---------- */
+.view{animation:pageIn .18s ease-out both}
+/* 换页只做轻微淡入，不做位移，避免“跳一下” */
+@keyframes pageIn{from{opacity:.72}to{opacity:1}}
+/* 页内更新（切页签 / 排序 / 筛选 / 搜索）不重播入场动画，否则整页会“跳一下” */
+html.no-anim .view{animation:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(6px)}}
+@keyframes grow{from{transform:scaleY(.55);opacity:.5}to{transform:scaleY(1);opacity:1}}
+@keyframes ping{0%{transform:scale(.8);opacity:.35}70%{transform:scale(2.1);opacity:0}100%{opacity:0}}
+@keyframes twinkle{0%,100%{opacity:.25}50%{opacity:.85}}
+@keyframes sweep{0%{transform:translateX(-120%)}100%{transform:translateX(220%)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
+
+/* ---------- 响应式 ---------- */
+@media(max-width:1180px){
+  .withrail{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;display:grid;grid-template-columns:1fr 1fr;gap:0 28px;border-top:1px solid var(--line2);padding-top:16px;margin-top:6px}
+  .rh.mt{margin-top:0}
+  .content{max-width:1000px}
+}
+@media(max-width:1000px){
+  .side{width:212px;flex:0 0 212px}
+  .content{padding:18px 20px 40px}
+  .top{padding:0 20px}
+  .tclock{display:none}
+  .pg h1{font-size:24px}
+}
+@media(max-width:860px){
+  .side{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .22s cubic-bezier(.2,.8,.2,1);box-shadow:0 20px 60px rgba(0,0,0,.18);width:250px;flex-basis:250px}
+  .side.open{transform:none}
+  .menubtn{display:grid}
+  .withrail{grid-template-columns:minmax(0,1fr)}
+  .mg{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mcell:nth-child(3n){border-right:1px solid var(--line)}
+  .mcell:nth-child(2n){border-right:0}
+  .mcell:nth-last-child(-n+3){border-bottom:1px solid var(--line)}
+  .mcell:nth-last-child(-n+2){border-bottom:0}
+  .dashes{grid-template-columns:minmax(0,1fr)}
+  .pg{flex-direction:column;gap:10px}
+  .pg .r{margin-left:0;width:100%;overflow-x:auto;padding-bottom:2px}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:45}
+}
+@media(max-width:760px){.hide-sm{display:none !important}.top{gap:3px}.banner{padding:20px 18px}}
+@media(max-width:560px){
+  .mg{grid-template-columns:minmax(0,1fr)}
+  .mcell{border-right:0 !important;border-bottom:1px solid var(--line) !important}
+  .mcell:last-child{border-bottom:0 !important}
+  .rail{grid-template-columns:minmax(0,1fr)}
+  .content{padding:14px 14px 34px}
+  .top{padding:0 14px}
+  .crumb .hide-s{display:none}
+  .pg h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7.5" r="4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7.5" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.6a4 4 0 0 1 0 7.8"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 2.5 2.5 7.5 12 12.5l9.5-5-9.5-5Z"/><path d="m2.5 16.5 9.5 5 9.5-5"/><path d="m2.5 12 9.5 5 9.5-5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8.2v7.6a2 2 0 0 1-1.1 1.8l-7 3.5a2 2 0 0 1-1.8 0l-7-3.5A2 2 0 0 1 3 15.8V8.2a2 2 0 0 1 1.1-1.8l7-3.5a2 2 0 0 1 1.8 0l7 3.5A2 2 0 0 1 21 8.2Z"/><path d="m3.3 7.2 8.7 4.4 8.7-4.4"/><path d="M12 21v-9.4"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1.1 1"/><path d="M13.5 10.5a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1.1-1"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="2.5" y="3" width="19" height="7" rx="2"/><rect x="2.5" y="14" width="19" height="7" rx="2"/><path d="M6.5 6.5h.01M6.5 17.5h.01"/><path d="M17 6.5h1.5M17 17.5h1.5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9.5-9.5"/><path d="m16.5 6.5 2.2 2.2"/><path d="m19.5 3.5 2.2 2.2"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m9 18-6-6 6-6"/><path d="m15 6 6 6-6 6"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m5 8 4 4-4 4"/><path d="M12.5 16H19"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 1.8"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 21.5s7.5-3.8 7.5-9.5V5.4L12 2.5 4.5 5.4V12c0 5.7 7.5 9.5 7.5 9.5Z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5.5 6.5h13"/><path d="m5.5 6.5-3 6.5a3.4 3.4 0 0 0 6 0l-3-6.5Z"/><path d="m18.5 6.5-3 6.5a3.4 3.4 0 0 0 6 0l-3-6.5Z"/><path d="M8.5 21h7"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6.5h8"/><circle cx="15" cy="6.5" r="2.4"/><path d="M17.4 6.5H20"/><path d="M4 12h3"/><circle cx="10" cy="12" r="2.4"/><path d="M12.4 12H20"/><path d="M4 17.5h10"/><circle cx="17" cy="17.5" r="2.4"/><path d="M19.4 17.5H20"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5V9H15"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l.9 12.2A2 2 0 0 0 8.9 21h6.2a2 2 0 0 0 2-1.8L18 7"/><path d="M9.5 7V4.5h5V7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.7-3.7"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8.5a6 6 0 0 0-12 0c0 6.5-2.5 8-2.5 8h17s-2.5-1.5-2.5-8"/><path d="M13.7 20.5a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5.5 6.5 6.5L9 18.5"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m5.5 9 6.5 6.5L18.5 9"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6.5-11 11-5-5"/></symbol>
+  <symbol id="i-check-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8.4 12 2.5 2.6 4.7-5.2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-x-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9.5 9.5 5 5M14.5 9.5l-5 5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2.4"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M18 13.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5.5"/><path d="M15 3h6v6"/><path d="M10.5 13.5 21 3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20.5h16"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5h17l-6.8 8v6.5l-3.4 1.8V13L3.5 5Z"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M4.5 12h15"/><path d="m13.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19.5 12h-15"/><path d="m10.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11 3.5l1.7 4.6 4.6 1.7-4.6 1.7L11 16l-1.7-4.5L4.7 9.8l4.6-1.7L11 3.5Z"/><path d="M18.5 14.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9.9-2.1Z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.4"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.4"/><path d="m3.5 7 8.5 5.7L20.5 7"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.7 5.3A9.9 9.9 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.1 4.3"/><path d="M6.7 6.7A17.2 17.2 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.2 2.4 20.2h19.2L12 3.2Z"/><path d="M12 9.5v4.5"/><path d="M12 17.4h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.8h.01"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12.5h3.6L10 4.5l4 15 2.5-7h4.5"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2.5 4 14h6.6l-1 7.5L19 10h-6.4l.4-7.5Z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z"/><path d="M8 3v18"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14.5 3.5H18a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-3.5"/><path d="M10 16.5 5.5 12 10 7.5"/><path d="M5.5 12H15"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.1V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 20.9 11H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.4"/><path d="M9.5 2.5v3M14.5 2.5v3M9.5 18.5v3M14.5 18.5v3M2.5 9.5h3M2.5 14.5h3M18.5 9.5h3M18.5 14.5h3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M13.5 3v5.5H19"/></symbol>
+  <symbol id="i-webhook" viewBox="0 0 24 24"><path d="M9 8.5a3.5 3.5 0 1 1 5.5 2.9"/><path d="M15.5 15.5a3.5 3.5 0 1 1-5.5 2.9"/><path d="M6.6 16.4a3.5 3.5 0 1 1-.9-5.7"/><path d="m9.6 13 2.4-4.2"/><path d="M13.8 12.6h4.9"/><path d="M7.5 15.6 10 20"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2 2 0 0 1 5 5.5h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5Z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5 8.8 8.8 0 1 0 20.5 14.2Z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9.2a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.4-2.6 4"/><path d="M12 17.4h.01"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 40 40"><path d="M12.8 28.4 20 11.6l7.2 16.8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.4 22.6h7.2" fill="none" stroke="#c7d2fe" stroke-width="2.4" stroke-linecap="round"/></symbol>
+<symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.4"/><path d="M9.5 4v16"/></symbol>
+<symbol id="i-org" viewBox="0 0 24 24"><rect x="3" y="8" width="8" height="13" rx="1.6"/><rect x="13" y="3" width="8" height="18" rx="1.6"/><path d="M6 12h2M6 16h2M16 7h2M16 11h2M16 15h2"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18.5 14.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4.5"/></symbol>
+<symbol id="i-plays" viewBox="0 0 24 24"><path d="M7 4.5 19 12 7 19.5v-15Z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.5" height="14" rx="1"/><rect x="13.5" y="5" width="3.5" height="14" rx="1"/></symbol>
+<symbol id="i-mcp" viewBox="0 0 24 24"><path d="M12 2.5v6"/><path d="M9 5.5h6"/><path d="M7.5 8.5h9v5a4.5 4.5 0 0 1-9 0v-5Z"/><path d="M12 18v3.5"/></symbol></svg>
+
+<div id="app"></div>
+<div class="toast-wrap" id="toast-wrap"></div>
+<div id="modal-root"></div>
+<div class="pbar" id="pbar"></div>
+<script>
+/* ============================================================
+   0. 工具
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const ic = (n, cls) => `<svg class="ic ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true"><use href="#${n}"/></svg>`;
+const pad = n => String(n).padStart(2, '0');
+const now = () => Date.now();
+const expAt = min => now() + min * 60000;
+const num = n => Number(n).toLocaleString('en-US');
+
+function fmtTime(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fmtGap(min) {
+  if (min <= 0) return '已过期';
+  const d = Math.floor(min / 1440), h = Math.floor((min % 1440) / 60), m = Math.round(min % 60);
+  if (d > 0) return `${d} 天 ${h} 小时`;
+  if (h > 0) return `${h} 小时 ${m} 分`;
+  return `${m} 分钟`;
+}
+const msText = d => d >= 1000 ? (d / 1000).toFixed(d >= 10000 ? 0 : 1) + ' s' : d + ' ms';
+const ago = min => min < 1 ? '刚刚' : min < 60 ? `${Math.round(min)} 分钟前` : min < 1440 ? `${Math.round(min / 60)} 小时前` : `${Math.round(min / 1440)} 天前`;
+
+/* ============================================================
+   1. 视觉零件
+   ============================================================ */
+const pfTile = (k, s = 26) => {
+  const p = PF[k];
+  return `<span class="tile" style="width:${s}px;height:${s}px;background:${p.tint};color:${p.color};font-size:${Math.max(9, Math.round(s * .34))}px">${p.mark}</span>`;
+};
+
+const bdg = (tone, label, d = true) => `<span class="bdg ${tone}">${d ? '<i></i>' : ''}${label}</span>`;
+
+const STMAP = {
+  ok:['ok','正常'], expiring:['warn','即将到期'], reauth:['bad','需重新授权'],
+  failed:['bad','刷新失败'], disabled:['plain','已停用'], pending:['info','待刷新'],
+  on:['ok','启用'], off:['plain','停用']
+};
+const stBdg = (k, label) => { const [t, l] = STMAP[k] || STMAP.ok; return bdg(t, label || l); };
+
+const kv = (rows, o = {}) => `<dl class="kv ${o.two ? 'two' : ''} ${o.plain ? 'plain' : ''}" style="${o.kw ? `--kw:${o.kw}px` : ''}">${
+  rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+
+const pg = (title, sub, actions) => `<div class="pg"><div class="grow"><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="r">${actions}</div>` : ''}</div>`;
+
+const card = (title, sub, body, actions, cls) => `<section class="card ${cls || ''}">${
+  title ? `<div class="ch"><h3>${title}</h3>${sub ? `<span class="s">${sub}</span>` : ''}${actions ? `<div class="r">${actions}</div>` : ''}</div>` : ''
+}${body}</section>`;
+
+const tabs = (items, on, fn) => `<div class="tabs">${items.map(([k, l]) => `<div class="tab ${k === on ? 'on' : ''}" onclick="${fn}('${k}')">${l}</div>`).join('')}</div>`;
+
+const seg = (items, on, fn) => `<div class="seg">${items.map(i => `<button class="${i === on ? 'on' : ''}" onclick="${fn}('${i}')">${i}</button>`).join('')}</div>`;
+
+const chips = (items, on, fn) => `<div class="chips">${items.map(([v, l]) => `<button class="chip ${v === on ? 'on' : ''}" onclick="${fn}('${v}')">${l}</button>`).join('')}</div>`;
+
+const note = (kind, txt, icon) => `<div class="note ${kind || ''}">${ic(icon || 'i-info')}<span>${txt}</span></div>`;
+
+const mtrack = (pct, color, cls) => `<div class="mtrack ${cls || ''} ${pct == null ? 'zero' : ''}"><i style="width:${pct == null ? 0 : pct}%;background:${color || 'var(--ink)'}"></i></div>`;
+
+const meter = (pct, tone) => `<div class="meter ${tone || ''}"><i style="width:${pct}%"></i></div>`;
+
+const mcell = (label, val, unit, pct, color, foot, o = {}) => `<div class="mcell ${o.cream ? 'cream' : ''}">
+  <div class="mlab">${label}${o.info === false ? '' : ic('i-info')}</div>
+  <div class="mval">${val}${unit ? `<small>${unit}</small>` : ''}</div>
+  ${o.track === false ? '' : mtrack(pct, color, o.gold ? 'gold' : '')}
+  ${foot ? `<div class="mfoot">${foot}</div>` : ''}
+</div>`;
+
+const dashCard = (icon, title, desc, onclick) => `<div class="dash" onclick="${onclick}">
+  <div class="plus">${ic(icon)}</div><h4>${title}</h4><p>${desc}</p></div>`;
+
+const emptyBox = (title, desc, actions) => `<div class="empty">
+  <svg width="72" height="56" viewBox="0 0 72 56" fill="none">
+    <rect x="10" y="12" width="52" height="36" rx="8" stroke="#e2e2e2" stroke-width="1.4"/>
+    <path d="M10 22h52" stroke="#ececec" stroke-width="1.4"/>
+    <circle cx="16.5" cy="17" r="1.6" fill="#dcdcdc"/><circle cx="21.5" cy="17" r="1.6" fill="#ececec"/>
+    <path d="M22 33h26M22 39h14" stroke="#e6e6e6" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+  <h4>${title}</h4><p>${desc}</p>${actions ? `<div style="margin-top:14px">${actions}</div>` : ''}</div>`;
+
+const facts = items => `<div class="facts">${items.map(([i, t, d]) => `<div class="fact">
+  <div class="h">${ic(i)}${t}</div><p>${d}</p></div>`).join('')}</div>`;
+
+const sumstrip = items => `<div class="sumstrip">${items.map(([k, v]) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}</div>`;
+
+/* 代码块：用 id 绑定原文，避免引号转义地狱 */
+let __cb = 0;
+const CODES = {};
+function copyCode(id) { copyText(CODES[id] || '', '已复制到剪贴板'); }
+const codeBlock = (title, code, o = {}) => {
+  const id = 'c' + (++__cb);
+  CODES[id] = code;
+  return `<div class="code ${o.light ? 'light' : ''}">${o.hideHead ? '' : `<div class="h"><span>${title}</span>
+    <button class="cp" onclick="copyCode('${id}')">${ic('i-copy')}复制</button></div>`}
+    <pre class="${o.wrap ? 'wrap' : ''}">${o.html ? code : esc(code)}</pre></div>`;
+};
+const hlJson = obj => esc(JSON.stringify(obj, null, 2))
+  .replace(/"([^"]+)":/g, '<span class="k">"$1"</span>:')
+  .replace(/: "([^"]*)"/g, ': <span class="s">"$1"</span>')
+  .replace(/: (\d+|true|false|null)/g, ': <span class="n">$1</span>');
+
+/* 黑色横幅的星空 */
+let __seed = 77;
+const rnd = () => { __seed = (__seed * 9301 + 49297) % 233280; return __seed / 233280; };
+function starfield(n = 120) {
+  __seed = 77;
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const x = (rnd() * 620).toFixed(1), y = (rnd() * 165).toFixed(1);
+    const r = (rnd() * 1.1 + .2).toFixed(2), o = (rnd() * .6 + .1).toFixed(2);
+    const d = (rnd() * 8).toFixed(1);
+    s += `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${o}" style="animation:twinkle ${5 + (+d)}s ${d}s ease-in-out infinite"/>`;
+  }
+  s += `<path d="M-30 172 Q 300 52 660 132" stroke="rgba(178,196,255,.42)" stroke-width=".8" fill="none"/>`;
+  s += `<path d="M-30 178 Q 320 78 660 158" stroke="rgba(255,255,255,.10)" stroke-width=".6" fill="none"/>`;
+  return s;
+}
+/* ============================================================
+   1. Mock 数据
+   ============================================================ */
+const PF = {
+  baidu:        { key:'baidu',        name:'百度营销',   short:'百度', mark:'BD',  color:'#2b6cf6', tint:'#eaf1ff', lead:120, mode:'OAuth2 · 授权码' },
+  xiaohongshu:  { key:'xiaohongshu',  name:'小红书',     short:'小红书', mark:'XHS', color:'#f5325b', tint:'#fff0f3', lead:120, mode:'OAuth2 · 授权码' },
+  oceanengine:  { key:'oceanengine',  name:'巨量引擎',   short:'巨量', mark:'OE',  color:'#1f2a44', tint:'#eef0f5', lead:360, mode:'OAuth2 · 授权码 + 签名' }
+};
+
+const APPS = [
+  { id:'a1', name:'数据聚合应用',   pf:'baidu',       appId:'4960345965958561794', secret:'sk-****abcd', redirect:'https://auth.local/auth/baidu',       scope:'1007690', status:'on', acc:3, owner:'陈运营', created:'2026-03-11', updated:'2026-11-28' },
+  { id:'a2', name:'报表应用',       pf:'baidu',       appId:'baidu_app_7741',      secret:'sk-****e5f1', redirect:'https://auth.local/auth/baidu',       scope:'1007690', status:'on', acc:1, owner:'赵运营', created:'2026-04-02', updated:'2026-11-19' },
+  { id:'a3', name:'品牌投放应用',   pf:'xiaohongshu', appId:'xhs_app_88213',       secret:'sk-****wxyz', redirect:'https://auth.local/auth/xhs',         scope:'ad',      status:'on', acc:2, owner:'陈运营', created:'2026-05-18', updated:'2026-12-01' },
+  { id:'a4', name:'素材同步应用',   pf:'xiaohongshu', appId:'xhs_app_90417',       secret:'sk-****7b2c', redirect:'https://auth.local/auth/xhs',         scope:'material',status:'on', acc:1, owner:'赵运营', created:'2026-06-09', updated:'2026-10-22' },
+  { id:'a5', name:'广告投放助手',   pf:'oceanengine', appId:'oe_app_55201',        secret:'sk-****9d4e', redirect:'https://auth.local/auth/oceanengine', scope:'ad,video',status:'on', acc:2, owner:'李运营', created:'2026-02-27', updated:'2026-11-30' },
+  { id:'a6', name:'数据回传服务',   pf:'oceanengine', appId:'oe_app_58332',        secret:'sk-****1a6f', redirect:'https://auth.local/auth/oceanengine', scope:'report',  status:'off',acc:1, owner:'李运营', created:'2026-07-14', updated:'2026-09-08' }
+];
+
+/* expMin / refreshMin：相对现在的分钟数，便于演示倒计时 */
+const ACC = [
+  { id:'c1',  name:'百度 · 主推广号',    appId:'a1', userId:'189****3421', status:'ok',       expMin:3740,  rfhMin:25920, owner:'陈运营',           updated:12,   mode:'自动' },
+  { id:'c2',  name:'百度 · 备用号',      appId:'a1', userId:'189****8890', status:'expiring', expMin:47,    rfhMin:12888, owner:'赵运营',           updated:34,   mode:'自动' },
+  { id:'c3',  name:'百度 · 报表专用号',  appId:'a2', userId:'189****5512', status:'ok',       expMin:8928,  rfhMin:28800, owner:'陈运营 · 赵运营',  updated:6,    mode:'自动' },
+  { id:'c4',  name:'小红书 · 品牌主号',  appId:'a3', userId:'xhs***chen',  status:'ok',       expMin:7344,  rfhMin:36000, owner:'陈运营',           updated:52,   mode:'自动' },
+  { id:'c5',  name:'小红书 · 达人号',    appId:'a3', userId:'xhs***daren', status:'reauth',   expMin:-180,  rfhMin:-4320, owner:'陈运营',           updated:186,  mode:'手动' },
+  { id:'c6',  name:'小红书 · 素材号',    appId:'a4', userId:'xhs***material',status:'ok',     expMin:12600, rfhMin:37440, owner:'赵运营',           updated:21,   mode:'自动' },
+  { id:'c7',  name:'巨量 · 效果账户01',  appId:'a5', userId:'oe***8812',   status:'failed',   expMin:-55,   rfhMin:7200,  owner:'李运营',           updated:2,    mode:'自动' },
+  { id:'c8',  name:'巨量 · 效果账户02',  appId:'a5', userId:'oe***9903',   status:'ok',       expMin:2880,  rfhMin:20400, owner:'李运营',           updated:66,   mode:'自动' },
+  { id:'c9',  name:'巨量 · 测试账号',    appId:'a6', userId:'oe***test',   status:'disabled', expMin:-99999,rfhMin:-99999,owner:'李运营',           updated:5200, mode:'手动' },
+  { id:'c10', name:'百度 · 测试号',      appId:'a2', userId:'189****0001', status:'ok',       expMin:10080, rfhMin:39000, owner:'赵运营',           updated:130,  mode:'自动' }
+];
+
+const DEVS = [
+  { id:'d1', name:'百度开放平台 · 主账号', pf:'baidu',       apiKey:'bd_ak_9f2a41c7e5d3a8b6', secret:'bd_sk_****c4e1', apps:['a1','a2'], note:'主账号，勿删', created:'2026-02-18', updated:'2026-11-20' },
+  { id:'d2', name:'小红书开放平台',       pf:'xiaohongshu', apiKey:'xhs_ak_c0de77aa11b3f942', secret:'xhs_sk_****7f2a', apps:['a3','a4'], note:'素材权限已开通', created:'2026-04-25', updated:'2026-12-02' },
+  { id:'d3', name:'巨量引擎服务商账号',   pf:'oceanengine', apiKey:'oe_ak_5b8c11de4420ff71', secret:'oe_sk_****88bd', apps:['a5','a6'], note:'季度轮换', created:'2026-01-30', updated:'2026-10-15' }
+];
+
+const TPLS = [
+  { id:'t1', name:'百度 · 标准授权链接', pf:'baidu',       method:'GET', enc:'URL Encode', url:'https://auth.local/auth/baidu?app_id={app_id}&redirect_uri={redirect_uri}&state={state}&scope={scope}', status:'on',  used:42, updated:'2026-10-02' },
+  { id:'t2', name:'小红书 · 标准授权链接', pf:'xiaohongshu', method:'GET', enc:'URL Encode', url:'https://auth.local/auth/xhs?app_id={app_id}&redirect_uri={redirect_uri}&state={state}&scope={scope}',   status:'on',  used:31, updated:'2026-09-18' },
+  { id:'t3', name:'巨量 · 签名授权链接',  pf:'oceanengine', method:'GET', enc:'URL Encode', url:'https://auth.local/auth/oceanengine?app_id={app_id}&redirect_uri={redirect_uri}&state={state}&sign={sign}', status:'on', used:17, updated:'2026-11-06' }
+];
+
+const LOGS = [
+  { id:'l1',  time:0,    type:'auto',   acc:'c7', res:'fail', code:'token_exchange_failed', dur:1280, msg:'平台返回 400 invalid_grant：refresh_token 已被平台侧撤销', actor:'系统' },
+  { id:'l2',  time:2,    type:'auto',   acc:'c2', res:'ok',   code:'200', dur:412,  msg:'提前 47 分钟刷新成功，access 有效期顺延 30 天', actor:'系统' },
+  { id:'l3',  time:26,   type:'manual', acc:'c1', res:'ok',   code:'200', dur:386,  msg:'手动刷新，旧 access 立即失效', actor:'陈运营' },
+  { id:'l4',  time:58,   type:'auto',   acc:'c4', res:'ok',   code:'200', dur:524,  msg:'提前 2 小时刷新成功', actor:'系统' },
+  { id:'l5',  time:96,   type:'auto',   acc:'c5', res:'fail', code:'403_scope', dur:640, msg:'授权已被用户在平台侧取消，需重新发起授权', actor:'系统' },
+  { id:'l6',  time:140,  type:'auto',   acc:'c8', res:'ok',   code:'200', dur:455,  msg:'提前 6 小时刷新成功', actor:'系统' },
+  { id:'l7',  time:210,  type:'skip',   acc:'c9', res:'skip', code:'disabled', dur:0, msg:'账户已停用，跳过本次调度', actor:'系统' },
+  { id:'l8',  time:260,  type:'auto',   acc:'c3', res:'ok',   code:'200', dur:398,  msg:'提前 2 小时刷新成功', actor:'系统' },
+  { id:'l9',  time:320,  type:'auto',   acc:'c6', res:'ok',   code:'200', dur:610,  msg:'提前 2 小时刷新成功', actor:'系统' },
+  { id:'l10', time:420,  type:'manual', acc:'c10',res:'ok',   code:'200', dur:344,  msg:'手动刷新', actor:'赵运营' },
+  { id:'l11', time:560,  type:'auto',   acc:'c7', res:'fail', code:'timeout', dur:10000, msg:'平台接口超时，已按指数退避重试 3 次后放弃', actor:'系统' },
+  { id:'l12', time:700,  type:'auto',   acc:'c2', res:'ok',   code:'200', dur:402,  msg:'提前 47 分钟刷新成功', actor:'系统' }
+];
+
+const AUDITS = [
+  { id:'g1', time:0,    actor:'陈运营',   type:'user',   act:'刷新账户 Token',      target:'百度 · 主推广号', ip:'192.168.3.24', res:'成功', digest:'account=c1, mode=manual' },
+  { id:'g2', time:8,    actor:'Claude Desktop', type:'mcp', act:'authman_list_accounts', target:'返回 10 条', ip:'10.12.4.31', res:'成功', tool:'authman_list_accounts', client:'Claude Desktop 0.7.2', sess:'mcp_7f21a9', digest:'platform=baidu, status=ok' },
+  { id:'g3', time:22,   actor:'王超管',   type:'user',   act:'禁用 API Key',        target:'ci-pipeline',      ip:'192.168.3.11', res:'成功', digest:'key=k3, 生效 ≤10s' },
+  { id:'g4', time:47,   actor:'系统',     type:'system', act:'调度刷新',            target:'百度 · 备用号',    ip:'—',            res:'成功', digest:'scheduler=tick, batch=12' },
+  { id:'g5', time:75,   actor:'赵运营',   type:'user',   act:'复制授权链接',        target:'小红书 · 达人号',  ip:'192.168.3.77', res:'成功', digest:'state=st_9c2f…, ttl=30m' },
+  { id:'g6', time:96,   actor:'系统',     type:'system', act:'任务失败',            target:'巨量 · 效果账户01', ip:'—',           res:'失败', digest:'token_exchange_failed ×3' },
+  { id:'g7', time:130,  actor:'王超管',   type:'user',   act:'修改角色权限',        target:'运营（operator）', ip:'192.168.3.11', res:'成功', digest:'新增 scope: accounts.refresh' },
+  { id:'g8', time:190,  actor:'Claude Desktop', type:'mcp', act:'authman_get_token', target:'被拒', ip:'10.12.4.31', res:'拒绝', tool:'authman_get_token', client:'Claude Desktop 0.7.2', sess:'mcp_7f21a9', digest:'token_exposure_disabled=on' },
+  { id:'g9', time:240,  actor:'陈运营',   type:'user',   act:'下载刷新日志',        target:'近 24 小时 · 218 条', ip:'192.168.3.24', res:'成功', digest:'format=csv' },
+  { id:'g10', time:330,  actor:'赵运营',  type:'user',   act:'登录',                target:'Chrome 131 · macOS 14', ip:'10.12.4.31', res:'成功', digest:'mfa=skip' },
+  { id:'g11', time:420,  actor:'系统',    type:'system', act:'清理过期日志',        target:'刷新日志 · 90 天前', ip:'—', res:'成功', digest:'deleted=1240' },
+  { id:'g12', time:520,  actor:'王超管',  type:'user',   act:'轮换加密主密钥',      target:'kid v2 → v3', ip:'192.168.3.11', res:'进行中', digest:'progress=68%' }
+];
+
+const KEYS = [
+  { id:'k1', name:'生产环境 · 内部服务', prefix:'am_live_9f2a', scope:['read','refresh','mcp:read'], mcp:true,  bound:'u3', lastUse:3,   rate:'120 req/min', status:'on',   created:'2026-05-12', expires:'2027-05-12', calls:128400 },
+  { id:'k2', name:'数据看板 · 只读',     prefix:'am_live_3c71', scope:['read'],                      mcp:false, bound:null, lastUse:22,  rate:'60 req/min',  status:'on',   created:'2026-06-30', expires:'2027-06-30', calls:41200 },
+  { id:'k3', name:'ci-pipeline',        prefix:'am_live_7d0e', scope:['read','refresh'],            mcp:false, bound:null, lastUse:1440,rate:'30 req/min',  status:'off',  created:'2026-03-08', expires:'2027-03-08', calls:8600 },
+  { id:'k4', name:'Claude Desktop 绑定', prefix:'am_live_b512', scope:['mcp:read','mcp:refresh'],    mcp:true,  bound:'u3', lastUse:8,   rate:'120 req/min', status:'on',   created:'2026-09-21', expires:'2027-09-21', calls:3120 }
+];
+
+const USERS = [
+  { id:'u1', name:'王超管', username:'admin',    role:'superadmin', enabled:true,  last:'今天 09:12', ip:'192.168.3.11', acc:0,  mfa:'已开启', created:'2026-01-04' },
+  { id:'u2', name:'陈运营', username:'chen',     role:'operator',   enabled:true,  last:'刚刚',       ip:'192.168.3.24', acc:3,  mfa:'已开启', created:'2026-02-15' },
+  { id:'u3', name:'赵运营', username:'zhao',     role:'operator',   enabled:true,  last:'2 小时前',   ip:'10.12.4.31',   acc:4,  mfa:'未开启', created:'2026-02-19' },
+  { id:'u4', name:'李运营', username:'li',       role:'operator',   enabled:true,  last:'昨天 18:40', ip:'192.168.3.90',  acc:3,  mfa:'已开启', created:'2026-05-21' },
+  { id:'u5', name:'孙管理', username:'sun',      role:'admin',      enabled:true,  last:'2026-12-11', ip:'192.168.3.45',  acc:0,  mfa:'已开启', created:'2026-03-02' },
+  { id:'u6', name:'周实习', username:'zhou',     role:'operator',   enabled:false, last:'2026-09-30', ip:'192.168.3.66',  acc:0,  mfa:'未开启', created:'2026-08-11' }
+];
+
+const ROLES = {
+  superadmin: { label:'超级管理员', short:'超管', color:'violet', all:true,  desc:'全部权限，含系统配置与密钥轮换' },
+  admin:      { label:'管理员',     short:'管理', color:'blue',   all:true,  desc:'业务全权限，不可改系统配置与用户' },
+  operator:   { label:'运营',       short:'运营', color:'gray',   all:false, desc:'仅负责且已授权的账户，只读为主' }
+};
+
+const SESS = [
+  { id:'s1', ip:'192.168.3.24', ua:'Chrome 131 · macOS 14',  loc:'杭州 · 内网', last:'当前会话', cur:true },
+  { id:'s2', ip:'10.12.4.31',   ua:'Safari 18 · iPhone 16',  loc:'上海 · 移动', last:'2 小时前',  cur:false },
+  { id:'s3', ip:'192.168.3.77', ua:'Edge 131 · Windows 11',  loc:'杭州 · 内网', last:'昨天 21:04', cur:false }
+];
+
+const RECYCLE = [
+  { id:'r1', type:'应用', name:'旧版报表应用', del:'王超管', at:'2026-12-10 14:20', left:28, by:'删除应用', who:'王超管', dep:'3 个账户已解绑' },
+  { id:'r2', type:'账户', name:'百度 · 废弃测试号', del:'陈运营', at:'2026-12-08 09:41', left:26, by:'删除账户', who:'陈运营', dep:'无依赖' },
+  { id:'r3', type:'API Key', name:'legacy-key-2025', del:'王超管', at:'2026-11-30 18:02', left:18, by:'禁用后删除', who:'王超管', dep:'已被 2 个服务下线' },
+  { id:'r4', type:'开发者账号', name:'巨量 · 测试服务商', del:'赵运营', at:'2026-11-21 11:15', left:9, by:'删除账号', who:'赵运营', dep:'引用应用已迁移' }
+];
+
+/* 用量趋势（近 14 天，渲染 sparkline） */
+const SPARK = {
+  apps:     [3,3,4,4,4,5,5,5,6,6,6,6,6,6],
+  accounts: [6,7,7,8,8,8,9,9,9,10,10,10,10,10],
+  expiring: [0,1,0,2,1,1,0,1,2,2,1,1,2,2],
+  calls:    [820,1040,960,1180,1320,1260,1480,1520,1380,1640,1720,1580,1810,1920]
+};
+/* ============================================================
+   2. 导航与状态
+   ============================================================ */
+const NAV = [
+  { k:'dashboard',  l:'概览',           i:'i-grid',     roles:'all' },
+  { k:'me',         l:'我的会话',       i:'i-user',     roles:'all' },
+  { div:1 },
+  { k:'accounts',   l:'连接账户',       i:'i-link',     roles:'all' },
+  { k:'apps',       l:'应用',           i:'i-box',      roles:'all' },
+  { k:'platforms',  l:'平台配置',       i:'i-server',   roles:['superadmin','admin'] },
+  { k:'developers', l:'开发者账号',     i:'i-key',      roles:['superadmin','admin'] },
+  { k:'templates',  l:'授权链接模板',   i:'i-file',     roles:['superadmin','admin'] },
+  { div:1 },
+  { k:'logs',       l:'刷新日志',       i:'i-clock',    roles:['superadmin','admin'] },
+  { k:'audit',      l:'审计日志',       i:'i-shield',   roles:['superadmin','admin'] },
+  { k:'apikeys',    l:'API Key',        i:'i-terminal', roles:['superadmin','admin'] },
+  { k:'restapi',    l:'API 与 MCP 文档', i:'i-code',    roles:'all' },
+  { div:1 },
+  { k:'users',      l:'用户管理',       i:'i-users',    roles:['superadmin'] },
+  { k:'roles',      l:'角色与权限',     i:'i-scale',    roles:['superadmin'] },
+  { k:'system',     l:'系统配置',       i:'i-sliders',  roles:['superadmin'] },
+  { k:'retention',  l:'数据保留',       i:'i-db',       roles:['superadmin'] },
+  { k:'rotation',   l:'密钥轮换',       i:'i-refresh',  roles:['superadmin','admin'] },
+  { k:'recycle',    l:'回收站',         i:'i-trash',    roles:['superadmin'] }
+];
+
+const TITLE = {
+  dashboard:'概览', me:'我的会话', accounts:'连接账户', apps:'应用', platforms:'平台配置',
+  developers:'开发者账号', templates:'授权链接模板', logs:'刷新日志', audit:'审计日志',
+  apikeys:'API Key', restapi:'API 与 MCP 文档', users:'用户管理', roles:'角色与权限',
+  system:'系统配置', retention:'数据保留', rotation:'密钥轮换', recycle:'回收站',
+  'account-detail':'连接详情', 'app-detail':'应用详情', 'platform-detail':'平台详情',
+  'developer-detail':'开发者账号详情', 'template-detail':'模板详情',
+  'apikey-detail':'API Key 详情', 'user-detail':'用户详情',
+  login:'登录', result:'授权结果', denied:'403', notfound:'404'
+};
+
+const PARENT = {
+  'account-detail':'accounts', 'app-detail':'apps', 'platform-detail':'platforms',
+  'developer-detail':'developers', 'template-detail':'templates',
+  'apikey-detail':'apikeys', 'user-detail':'users'
+};
+
+const state = { page:'dashboard', id:null, role:'superadmin', uid:'u1', tab:null, logged:true, promo:true, nav:false };
+
+/* 页面内筛选（真实生效：过滤列表） */
+const F = {
+  period:'7d', tab:'24h',
+  appQ:'', appSt:'all', pf:'all',
+  accQ:'', accSt:'all', accPf:'all',
+  devQ:'', tplQ:'',
+  logType:'all', logQ:'',
+  audType:'all', audQ:'',
+  keySt:'all',
+  userQ:'', userRole:'all', accSort:'', appSort:'',
+  rcType:'all',
+  docTab:'rest'
+};
+const EXP = {};
+
+const canSee = k => {
+  const it = NAV.find(i => i.k === k);
+  if (!it) return true;
+  return it.roles === 'all' || it.roles.includes(state.role);
+};
+const me = () => USERS.find(u => u.id === state.uid) || USERS[0];
+const roleLabel = () => ROLES[state.role].label;
+
+function setF(k, v) { F[k] = v; render(); }
+function setF2(o) { Object.assign(F, o); render(); }
+function setTab(t) { state.tab = t; render(); }
+function toggleSort(k) {
+  const cur = F[k];
+  F[k] = cur === 'asc' ? 'desc' : cur === 'desc' ? '' : 'asc';
+  render();
+}
+const sortArrow = k => F[k] === 'asc' ? '▲' : F[k] === 'desc' ? '▼' : '↕';
+function toggleExp(id) { EXP[id] = !EXP[id]; render(); }
+function togglePromo() { state.promo = !state.promo; render(); }
+function toggleNav() { state.nav = !state.nav; render(); }
+function copyText(t, msg) {
+  const done = () => toast(msg || '已复制到剪贴板');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(t).then(done).catch(() => toast((msg || '已复制') + ' · 演示模式', 'warn'));
+  } else { toast((msg || '已复制') + ' · 演示模式', 'warn'); }
+}
+/* ============================================================
+   3. 概览
+   ============================================================ */
+function vDashboard() {
+  const okN = ACC.filter(a => a.status === 'ok').length;
+  const exp = ACC.filter(a => a.status === 'expiring');
+  const bad = ACC.filter(a => ['failed', 'reauth'].includes(a.status));
+  const attn = [...bad, ...exp].slice(0, 4);
+  const calls = SPARK.calls.slice(-7);
+  const mx = Math.max(...calls);
+
+  const bars = calls.map((v, i) => `<div class="b">
+      <span>${(v / 1000).toFixed(1)}k</span>
+      <i class="${i === calls.length - 1 ? 'hi' : ''}" style="height:${Math.max(18, Math.round(v / mx * 88))}%;animation-delay:${i * .04}s"></i>
+    </div>`).join('');
+  const bx = ['周一','周二','周三','周四','周五','周六','周日'].map(d => `<span>${d}</span>`).join('');
+
+  return `<div class="view">
+  <div class="withrail">
+    <div>
+      <div class="banner">
+        <div class="sky"><svg viewBox="0 0 620 165" preserveAspectRatio="xMidYMid slice">${starfield(130)}</svg></div>
+        <div class="glow"></div>
+        <button class="x" onclick="demo('关闭横幅')" title="关闭">${ic('i-x')}</button>
+        <div class="in">
+          <div class="kick">AuthMan 1.2</div>
+          <h3>Token 托管、自动刷新与 MCP 接入，一次配置完成</h3>
+          <p>账户级 Access / Refresh Token 统一托管，调度器按提前量自动续期；MCP 端点让 Claude 等客户端直接查账户与刷新记录，默认不暴露明文 Token。</p>
+          <div class="b"><button class="btn sm" onclick="go('restapi')">查看接入文档 ${ic('i-arrow-r')}</button></div>
+        </div>
+      </div>
+
+      ${pg('默认项目', '近 24 小时内有 2 个账户需要处理；调度器运行正常，下次巡检 4 分钟后。', seg(['24h','7d','14d','30d'], F.period, 'setPeriod'))}
+
+      <div class="mg">
+        ${mcell('应用总数', APPS.length, '个', 62, '#818cf8', `<span class="faint">3 个平台 · 2 个待启用</span>`)}
+        ${mcell('连接账户', ACC.length, '个', 100, '#f472b6', `<span class="faint">${okN} 个正常 · 2 个异常</span>`)}
+        ${mcell('近 24h 刷新', '1,920', '次', 78, '#34d399', `<span class="faint">成功率 99.2%</span>`)}
+        ${mcell('即将到期', exp.length, '个', 12, '#e5a54b', `<span class="faint">24 小时内 · 已排自动刷新</span>`)}
+        ${mcell('待处理', bad.length, '个', 22, '#cc5a45', `<span class="faint">1 个刷新失败 · 1 个需重新授权</span>`)}
+        ${mcell('本月刷新额度', '1,284', '/ 2,000 次', 64, '#c9a227', `<button class="btn gold sm" onclick="demo('查看用量明细')">查看用量</button>`, { cream:true, gold:true })}
+      </div>
+
+      <div class="sect"><h2>快捷操作</h2></div>
+      <div class="dashes">
+        ${dashCard('i-plus', '新建应用', '选择平台并填写回调地址，创建后会生成 App Secret（仅展示一次）。', "openCreate('应用')")}
+        ${dashCard('i-file', '从模板创建授权链接', '用现成的链接模板拼参数，{state} 由服务端签发，有效期 30 分钟。', "go('templates')")}
+      </div>
+
+      <div class="sect"><h2>需要关注</h2><div class="r"><a class="lnk xs" onclick="go('accounts')">查看全部</a></div></div>
+      <div class="listcard"><div style="padding:2px 16px">
+        ${attn.length ? attn.map(a => {
+          const app = APPS.find(x => x.id === a.appId);
+          return `<div class="lrow" onclick="go('account-detail','${a.id}')">
+            ${pfTile(app.pf, 26)}
+            <div class="grow" style="min-width:0">
+              <div style="font-weight:520;color:var(--ink)">${esc(a.name)}</div>
+              <div class="xs faint" style="margin-top:1px">${esc(app.name)} · ${esc(a.userId)} · 更新于 ${ago(a.updated)}</div>
+            </div>
+            ${stBdg(a.status)}
+            <div class="meta"><div class="m1">${a.expMin > 0 ? fmtGap(a.expMin) + ' 后到期' : 'Token 已失效'}</div>
+              <div class="m2">${a.mode}刷新 · 提前量 ${PF[app.pf].lead} 分钟</div></div>
+          </div>`;
+        }).join('') : emptyBox('暂无异常', '所有连接账户均在有效期内。')}
+      </div></div>
+
+      <div class="sect"><h2>刷新活动</h2><div class="r"><a class="lnk xs" onclick="go('logs')">刷新日志</a></div></div>
+      <div class="grid2">
+        ${card('近 7 天刷新量', '按天聚合 · 含自动与手动', `<div class="cb" style="padding:14px 16px 10px">
+          <div class="bars">${bars}</div><div class="bars-x">${bx}</div>
+        </div>`)}
+        ${card('最近刷新', '调度器与手动操作', `<div class="cb" style="padding:2px 16px">${
+          LOGS.slice(0, 4).map(l => {
+            const a = ACC.find(x => x.id === l.acc);
+            return `<div class="lrow" onclick="go('logs')" style="padding:9px 0">
+              <span class="dot" style="width:6px;height:6px;background:${l.res === 'ok' ? '#3f9e6a' : l.res === 'fail' ? '#cc5a45' : '#bdbdbd'}"></span>
+              <div class="grow" style="min-width:0">
+                <div style="font-size:12.5px;color:var(--ink)">${l.type === 'manual' ? '手动刷新' : l.type === 'skip' ? '跳过调度' : '自动刷新'} · ${esc(a ? a.name : l.acc)}</div>
+                <div class="xs faint ell" style="margin-top:1px">${esc(l.msg)}</div>
+              </div>
+              <div class="meta"><div class="m1">${ago(l.time)}</div><div class="m2">${l.dur} ms</div></div>
+            </div>`;
+          }).join('')}</div>`)}
+      </div>
+
+      <div style="margin-top:14px">
+        ${facts([
+          ['i-layers', '三层模型', '平台 → 应用 → 账户，应用直接归属平台，没有中间层级。'],
+          ['i-shield', 'Token 不出服务端', 'Console 只显示掩码；MCP 默认关闭 Token 读取，审计记录每次工具调用。'],
+          ['i-refresh', '刷新提前量', '平台级默认 120 分钟，账户可单独覆盖；失败按指数退避重试 3 次。']
+        ])}
+      </div>
+    </div>
+
+    <aside class="rail">
+      <div class="rh">推荐操作</div>
+      <div class="ritem" onclick="go('accounts')">
+        <span class="tile" style="background:var(--bad-bg);color:var(--bad)">${ic('i-alert')}</span>
+        <div><h5>处理 1 个失败账户 ${bdg('bad','高优',false)}</h5><p>巨量 · 效果账户01 的 refresh_token 已被平台撤销</p></div>
+      </div>
+      <div class="ritem" onclick="go('accounts')">
+        <span class="tile" style="background:var(--warn-bg);color:var(--warn)">${ic('i-clock')}</span>
+        <div><h5>提前续期 1 个临期账户</h5><p>百度 · 备用号 47 分钟后到期，可手动刷新</p></div>
+      </div>
+      <div class="ritem" onclick="go('apikeys')">
+        <span class="tile" style="background:#f2f0ff;color:#5b47c9">${ic('i-mcp')}</span>
+        <div><h5>接入 MCP ${bdg('new','New',false)}</h5><p>让 Claude Desktop 直接查询账户与刷新记录</p></div>
+      </div>
+
+      <div class="rh mt">平台能力</div>
+      <div class="ritem"><span class="ico">${ic('i-key')}</span><div><h5>账户级 Token 托管</h5><p>加密落库，密文存储，只在服务端使用</p></div></div>
+      <div class="ritem"><span class="ico">${ic('i-refresh')}</span><div><h5>调度式自动刷新</h5><p>按提前量续期，失败退避重试并告警</p></div></div>
+      <div class="ritem"><span class="ico">${ic('i-shield')}</span><div><h5>审计与脱敏</h5><p>操作与工具调用全量留痕，敏感字段掩码</p></div></div>
+      <div class="ritem"><span class="ico">${ic('i-terminal')}</span><div><h5>REST 与 MCP</h5><p>同一个 Key 既可调 REST，也可挂 MCP 客户端</p></div></div>
+    </aside>
+  </div>
+</div>`;
+}
+function setPeriod(p) { F.period = p; render(); toast('统计区间已切换为 ' + p); }
+
+/* ============================================================
+   4. 我的会话
+   ============================================================ */
+function vMe() {
+  const u = me();
+  const own = ACC.filter(a => a.owner.includes(u.name));
+  return `<div class="view">
+  ${pg('我的会话', '账号信息、登录设备与会话策略。闲置 30 分钟自动失效，绝对有效期 8 小时。',
+    `<button class="btn" onclick="openPwd()">修改密码</button>
+     <button class="btn" onclick="toast('其他 2 个设备的会话已撤销')">退出其他设备</button>`)}
+  <div class="split">
+    <div>
+      ${card('账号', '由超级管理员创建，不可自助注册', `<div class="cb">
+        <div class="row" style="gap:12px;margin-bottom:4px">
+          <span class="ava" style="width:38px;height:38px;font-size:15px">${u.name.slice(0,1)}</span>
+          <div><div style="font-size:14px;font-weight:560">${esc(u.name)}</div>
+            <div class="xs muted" style="margin-top:1px">${esc(u.username)} · ${ROLES[u.role].label}</div></div>
+          <div style="margin-left:auto">${bdg('ok','已启用')}</div>
+        </div>
+        ${kv([
+          ['角色', ROLES[u.role].label + ' <span class="faint xs">· ' + ROLES[u.role].desc + '</span>'],
+          ['数据范围', ROLES[u.role].all ? '全部账户' : `负责且已授权的 ${own.length} 个账户`],
+          ['最近登录', `<span class="mono">${esc(u.last)}</span> · <span class="mono">${esc(u.ip)}</span>`],
+          ['多因素认证', u.mfa === '已开启'
+            ? bdg('ok','TOTP 已开启')
+            : bdg('warn','未开启') + ' <a class="lnk xs" style="margin-left:6px" onclick="demo(\'绑定 TOTP\')">去绑定</a>'],
+          ['创建时间', `<span class="mono">${esc(u.created)}</span>`]
+        ], { kw:92 })}
+      </div>`)}
+
+      ${card('登录设备', '3 个活跃会话 · 可在任一设备上撤销', `<div class="cb flush">
+        <div class="tw"><table class="t">
+          <thead><tr><th>设备</th><th>IP / 位置</th><th>最近活跃</th><th style="width:96px"></th></tr></thead>
+          <tbody>${SESS.map(s => `<tr>
+            <td><div class="cell"><div><div class="nm">${esc(s.ua)} ${s.cur ? bdg('ok','当前') : ''}</div>
+              <div class="sub mono">${s.cur ? '本机 · 会话有效' : '闲置计时中'}</div></div></div></td>
+            <td><span class="mono xs">${esc(s.ip)}</span><div class="sub">${esc(s.loc)}</div></td>
+            <td class="xs muted">${esc(s.last)}</td>
+            <td><div class="acts">${s.cur ? '<span class="xs faint">—</span>' : `<button class="btn sm" onclick="demo('退出该设备')">退出</button>`}</div></td>
+          </tr>`).join('')}</tbody>
+        </table></div>
+      </div>`)}
+    </div>
+
+    <div>
+      ${card('会话策略', '', `<div class="cb" style="padding:6px 18px">
+        <div class="srow"><div class="l"><h4>闲置失效</h4><p>30 分钟无操作自动登出</p></div><div class="r">${bdg('plain','30 分钟')}</div></div>
+        <div class="srow"><div class="l"><h4>绝对有效期</h4><p>登录后 8 小时强制重新认证</p></div><div class="r">${bdg('plain','8 小时')}</div></div>
+        <div class="srow"><div class="l"><h4>单点登录</h4><p>新设备登录不会踢掉旧会话</p></div><div class="r">${bdg('plain','关闭')}</div></div>
+      </div>`)}
+      ${card('安全提示', '', `<div class="cb" style="padding:14px 18px">
+        <div style="display:flex;flex-direction:column;gap:9px">
+          ${[['会话 Cookie 为 HttpOnly + SameSite=Lax，前端读不到'],
+             ['改密或重置后，其他设备会话立即失效'],
+             ['连续 5 次密码错误锁定 15 分钟，并记入审计日志'],
+             ['高敏操作（轮换密钥、删除应用）需要二次确认']].map(([t]) => `
+            <div class="row" style="gap:8px;align-items:flex-start">
+              <span class="dot" style="margin-top:6px;background:var(--ghost)"></span>
+              <span class="xs" style="color:var(--muted);line-height:1.6">${t}</span>
+            </div>`).join('')}
+        </div>
+      </div>`)}
+    </div>
+  </div>
+  <div style="margin-top:16px">${facts([
+    ['i-lock','会话凭据','登录态只存 HttpOnly Cookie，前端无 Token 可读，XSS 拿不到会话。'],
+    ['i-clock','倒计时基准','所有到期时间以服务端时间为准，前端按 server_time 校正 offset。'],
+    ['i-shield','越权处理','运营访问未授权账户返回 404 而非 403，避免暴露资源是否存在。']
+  ])}</div>
+</div>`;
+}
+
+/* ============================================================
+   5. 应用
+   ============================================================ */
+function vApps() {
+  const list = APPS.filter(a =>
+    (F.appSt === 'all' || a.status === F.appSt) &&
+    (F.pf === 'all' || a.pf === F.pf) &&
+    (!F.appQ || (a.name + a.appId).toLowerCase().includes(F.appQ.toLowerCase()))
+  ).sort((a, b) => !F.appSort ? 0 : F.appSort === 'asc' ? a.updated.localeCompare(b.updated) : b.updated.localeCompare(a.updated));
+  return `<div class="view">
+  ${pg('应用', '应用直接归属平台，是授权与 Token 的承载单位，每个应用有独立的 App ID 与 Secret。',
+    `<button class="btn dark" onclick="openCreate('应用')">${ic('i-plus')}新建应用</button>`)}
+  <div class="row" style="margin-bottom:12px;gap:10px;flex-wrap:wrap">
+    ${chips([['all','全部'],['on','启用'],['off','停用']], F.appSt, v => `setF('appSt','${v}')`)}
+    <div class="sp"></div>
+    <div class="search">${ic('i-search')}<input class="input" placeholder="搜索名称或 App ID" value="${esc(F.appQ)}" data-fk="appQ" oninput="onSearch(this,'appQ')"></div>
+    <select class="sel" style="width:130px" onchange="setF('pf',this.value)">
+      <option value="all" ${F.pf === 'all' ? 'selected' : ''}>全部平台</option>
+      ${Object.values(PF).map(p => `<option value="${p.key}" ${F.pf === p.key ? 'selected' : ''}>${p.name}</option>`).join('')}
+    </select>
+  </div>
+  ${card('', '', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th>应用</th><th>平台</th><th>App ID</th><th class="num">连接</th><th>状态</th><th><span class="sorth ${F.appSort ? 'on' : ''}" onclick="toggleSort('appSort')">最近更新<span class="ar">${sortArrow('appSort')}</span></span></th><th style="width:150px"></th></tr></thead>
+    <tbody>${list.length ? list.map(a => `<tr>
+      <td><div class="cell">${pfTile(a.pf, 26)}<div><div class="nm">${esc(a.name)}</div><div class="sub">负责人 ${esc(a.owner)}</div></div></div></td>
+      <td><span class="xs muted">${PF[a.pf].name}</span></td>
+      <td><span class="mono xs">${esc(a.appId)}</span></td>
+      <td class="num">${a.acc}</td>
+      <td>${stBdg(a.status)}</td>
+      <td class="xs muted">${esc(a.updated)}</td>
+      <td><div class="acts">
+        <button class="btn sm ghost" onclick="event.stopPropagation();go('app-detail','${a.id}')">详情</button>
+        <button class="btn sm ghost" onclick="event.stopPropagation();openEdit('${a.id}')">编辑</button>
+        <button class="btn sm ghost" onclick="event.stopPropagation();demo('更多操作：复制 App ID / 停用 / 删除')">${ic('i-more')}</button>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="7">${emptyBox('没有匹配的应用', '换个关键词，或清空筛选条件。', `<button class="btn" onclick="setF2({appQ:'',appSt:'all',pf:'all'})">清空筛选</button>`)}</td></tr>`}</tbody>
+  </table></div></div>`)}
+  <div class="row xs faint" style="margin-top:8px">显示 ${list.length} / ${APPS.length} 个应用</div>
+  <div style="margin-top:16px">${facts([
+    ['i-key','凭据归属','App Secret 属于应用，平台级 apiKey 属于开发者账号，二者分开存储与轮换。'],
+    ['i-link','回调校验','redirect_uri 必须 https 且与平台后台登记完全一致，否则平台侧直接拒绝。'],
+    ['i-activity','停用影响','停用应用后其下账户停止刷新，但已有 Token 仍可在有效期内使用。']
+  ])}</div>
+</div>`;
+}
+
+/* ============================================================
+   6. 应用详情
+   ============================================================ */
+function vAppDetail() {
+  const a = APPS.find(x => x.id === state.id) || APPS[0];
+  const accs = ACC.filter(x => x.appId === a.id);
+  const tab = state.tab || 'overview';
+  const tb = tabs([['overview','概览'],['accounts','连接账户'],['cred','凭据'],['logs','刷新记录']], tab, 'setTab');
+  const p = PF[a.pf];
+
+  const body = {
+    overview: () => `<div class="split">
+      <div>
+        ${card('基本信息', '', `<div class="cb">${kv([
+          ['应用名称', esc(a.name)],
+          ['所属平台', `<div class="row" style="gap:7px">${pfTile(a.pf,20)}<span>${p.name}</span><span class="xs faint">${p.mode}</span></div>`],
+          ['App ID', `<span class="mono">${esc(a.appId)}</span>`],
+          ['回调地址', `<span class="mono xs">${esc(a.redirect)}</span>`],
+          ['授权范围', `<span class="mono xs">${esc(a.scope)}</span>`],
+          ['负责人', esc(a.owner)],
+          ['创建 / 更新', `<span class="mono xs">${esc(a.created)} → ${esc(a.updated)}</span>`]
+        ])}</div>`)}
+        ${card('连接账户', `${accs.length} 个`, `<div class="cb flush"><div class="tw"><table class="t">
+          <thead><tr><th>账户</th><th>状态</th><th class="num">Access 剩余</th><th>刷新</th><th style="width:70px"></th></tr></thead>
+          <tbody>${accs.map(c => `<tr>
+            <td><div class="cell"><div><div class="nm">${esc(c.name)}</div><div class="sub mono">${esc(c.userId)}</div></div></div></td>
+            <td>${stBdg(c.status)}</td>
+            <td class="num xs">${c.expMin > 0 ? fmtGap(c.expMin) : '<span class="faint">—</span>'}</td>
+            <td class="xs muted">${c.mode}</td>
+            <td><div class="acts"><button class="btn sm ghost" onclick="go('account-detail','${c.id}')">查看</button></div></td>
+          </tr>`).join('')}</tbody></table></div></div>`,
+          `<button class="btn sm" onclick="demo('批量刷新')">全部刷新</button>`)}
+      </div>
+      <div>
+        ${card('运行状态', '', `<div class="cb" style="padding:6px 18px">
+          <div class="srow"><div class="l"><h4>应用状态</h4><p>停用后停止调度</p></div><div class="r">${stBdg(a.status)}</div></div>
+          <div class="srow"><div class="l"><h4>刷新提前量</h4><p>继承平台设置</p></div><div class="r">${bdg('plain', p.lead + ' 分钟')}</div></div>
+          <div class="srow"><div class="l"><h4>Secret</h4><p>最近轮换 2026-11-02</p></div><div class="r"><a class="lnk xs" onclick="setTab('cred')">查看</a></div></div>
+        </div>`)}
+        ${card('危险操作', '', `<div class="cb" style="padding:14px 18px">
+          <div class="row" style="justify-content:space-between;gap:10px">
+            <div><div style="font-size:12.5px;font-weight:520">停用应用</div><div class="xs muted" style="margin-top:2px">保留数据，停止刷新</div></div>
+            <button class="btn sm" onclick="demo('停用应用')">停用</button>
+          </div>
+          <div class="hr"></div>
+          <div class="row" style="justify-content:space-between;gap:10px">
+            <div><div style="font-size:12.5px;font-weight:520">删除应用</div><div class="xs muted" style="margin-top:2px">需先解绑 ${accs.length} 个账户</div></div>
+            <button class="btn sm danger" onclick="confirmDanger('删除应用','${esc(a.name)}')">删除</button>
+          </div>
+        </div>`)}
+      </div>
+    </div>`,
+    accounts: () => card('', `共 ${accs.length} 个账户`, `<div class="cb flush"><div class="tw"><table class="t">
+      <thead><tr><th>账户</th><th>平台账号</th><th>状态</th><th class="num">Access</th><th class="num">Refresh</th><th>负责人</th><th style="width:80px"></th></tr></thead>
+      <tbody>${accs.map(c => `<tr>
+        <td><div class="cell"><div><div class="nm">${esc(c.name)}</div><div class="sub">${c.mode}刷新 · 提前 ${p.lead} 分钟</div></div></div></td>
+        <td><span class="mono xs">${esc(c.userId)}</span></td>
+        <td>${stBdg(c.status)}</td>
+        <td class="num xs">${c.expMin > 0 ? fmtGap(c.expMin) : '—'}</td>
+        <td class="num xs">${c.rfhMin > 0 ? fmtGap(c.rfhMin) : '—'}</td>
+        <td class="xs muted">${esc(c.owner)}</td>
+        <td><div class="acts"><button class="btn sm ghost" onclick="go('account-detail','${c.id}')">详情</button></div></td>
+      </tr>`).join('')}</tbody></table></div></div>`),
+    cred: () => `<div class="split">
+      <div>${card('凭据', 'Secret 仅创建时展示一次，之后不可读取',
+        `<div class="cb">${kv([
+          ['App ID', `<span class="mono">${esc(a.appId)}</span> <button class="btn sm ghost" onclick="copyText('${esc(a.appId)}','App ID 已复制')">${ic('i-copy')}</button>`],
+          ['App Secret', `<span class="mono">${esc(a.secret)}</span> ${bdg('plain','已掩码')}`],
+          ['最近轮换', '<span class="mono xs">2026-11-02 10:24</span> · 王超管'],
+          ['回调地址', `<span class="mono xs">${esc(a.redirect)}</span>`]
+        ])}
+        <div style="margin-top:14px">${note('warn','轮换 Secret 后，使用旧 Secret 换取 Token 的请求会立即失败。建议在低峰期操作，并提前通知调用方。')}</div>
+        </div>`)}</div>
+      <div>${card('轮换与重置', '', `<div class="cb" style="padding:8px 18px">
+        <div class="srow"><div class="l"><h4>轮换 App Secret</h4><p>生成新 Secret，旧值 24 小时后失效</p></div><div class="r"><button class="btn sm" onclick="confirmDanger('轮换 App Secret','${esc(a.name)}')">轮换</button></div></div>
+        <div class="srow"><div class="l"><h4>重置回调地址</h4><p>需要重新在平台后台登记</p></div><div class="r"><button class="btn sm" onclick="demo('编辑回调地址')">编辑</button></div></div>
+        <div class="srow"><div class="l"><h4>重新生成 state 密钥</h4><p>影响所有未完成的授权链接</p></div><div class="r"><button class="btn sm" onclick="demo('重新生成 state 密钥')">生成</button></div></div>
+      </div>`)}</div>
+    </div>`,
+    logs: () => card('刷新记录', '最近 50 条', `<div class="cb flush"><div class="tw"><table class="t">
+      <thead><tr><th style="width:110px">时间</th><th>账户</th><th>方式</th><th class="num">耗时</th><th>结果</th></tr></thead>
+      <tbody>${LOGS.filter(l => accs.some(x => x.id === l.acc)).slice(0, 8).map(l => {
+        const acc = ACC.find(x => x.id === l.acc);
+        return `<tr><td class="xs muted">${ago(l.time)}</td><td>${esc(acc.name)}</td><td class="xs muted">${l.type === 'manual' ? '手动' : l.type === 'skip' ? '跳过' : '自动'}</td>
+          <td class="num xs">${l.dur} ms</td><td>${l.res === 'ok' ? bdg('ok','成功') : l.res === 'skip' ? bdg('plain','跳过') : bdg('bad','失败')}</td></tr>`;
+      }).join('')}</tbody></table></div></div>`, `<button class="btn sm" onclick="go('logs')">全部日志</button>`)
+  }[tab] || (() => '');
+
+  return `<div class="view">
+  <a class="back" onclick="go('apps')">${ic('i-chev-l')}应用</a>
+  ${pg(esc(a.name), `${PF[a.pf].name} · App ID <span class="mono">${esc(a.appId)}</span>`, 
+    `<button class="btn" onclick="demo('复制授权链接')">${ic('i-link')}授权链接</button>
+     <button class="btn dark" onclick="demo('刷新全部账户')">${ic('i-refresh')}全部刷新</button>`)}
+  ${tb}
+  ${body()}
+</div>`;
+}
+
+function openEdit(id) {
+  const a = APPS.find(x => x.id === id);
+  openModal('编辑应用', `
+    <div class="field"><label>应用名称 <span class="req">*</span></label><input class="input" value="${esc(a.name)}"></div>
+    <div class="field"><label>回调地址</label><input class="input mono" value="${esc(a.redirect)}"></div>
+    <div class="field"><label>授权范围</label><input class="input mono" value="${esc(a.scope)}"></div>
+    <div class="field" style="margin-bottom:0"><label>备注</label><input class="input" placeholder="可选"></div>
+    <div style="margin-top:12px">${note('','修改回调地址后，需在平台后台同步登记，否则授权会失败。')}</div>`,
+    `<button class="btn" onclick="closeModal()">取消</button>
+     <button class="btn dark" onclick="closeModal();toast('应用已更新（演示）')">保存</button>`);
+}
+/* ============================================================
+   7. 连接账户
+   ============================================================ */
+function vAccounts() {
+  const q = F.accQ.toLowerCase();
+  const list = ACC.filter(a =>
+    (F.accSt === 'all' || a.status === F.accSt) &&
+    (F.accPf === 'all' || APPS.find(x => x.id === a.appId).pf === F.accPf) &&
+    (!q || (a.name + a.userId).toLowerCase().includes(q))
+  ).sort((a, b) => {
+    const da = a.status === 'disabled', db = b.status === 'disabled';
+    if (da !== db) return da ? 1 : -1;
+    return !F.accSort ? 0 : F.accSort === 'asc' ? a.expMin - b.expMin : b.expMin - a.expMin;
+  });
+  const c = k => ACC.filter(a => a.status === k).length;
+  return `<div class="view">
+  ${pg('连接账户', '一个账户对应一个平台账号的授权。Access Token 到期前由调度器自动续期，失败会重试并告警。',
+    `<button class="btn" onclick="demo('导出账户清单')">${ic('i-download')}导出</button>
+     <button class="btn dark" onclick="demo('批量刷新已提交')">${ic('i-refresh')}批量刷新</button>`)}
+  ${sumstrip([['正常', c('ok')], ['即将到期', c('expiring')], ['异常（失败 / 待授权）', c('failed') + c('reauth')], ['已停用', c('disabled')]])}
+  <div class="row" style="margin-bottom:12px;gap:10px;flex-wrap:wrap">
+    ${chips([['all','全部'],['ok','正常'],['expiring','即将到期'],['failed','刷新失败'],['reauth','需重新授权'],['disabled','已停用']], F.accSt, v => `setF('accSt','${v}')`)}
+    <div class="sp"></div>
+    <div class="search">${ic('i-search')}<input class="input" placeholder="搜索账户名或平台账号" value="${esc(F.accQ)}" data-fk="accQ" oninput="onSearch(this,'accQ')"></div>
+    <select class="sel" style="width:130px" onchange="setF('accPf',this.value)">
+      <option value="all" ${F.accPf === 'all' ? 'selected' : ''}>全部平台</option>
+      ${Object.values(PF).map(p => `<option value="${p.key}" ${F.accPf === p.key ? 'selected' : ''}>${p.name}</option>`).join('')}
+    </select>
+  </div>
+  ${card('', '', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th>账户</th><th>所属应用</th><th>状态</th><th style="width:186px"><span class="sorth ${F.accSort ? 'on' : ''}" onclick="toggleSort('accSort')">Access 剩余<span class="ar">${sortArrow('accSort')}</span></span></th><th>刷新</th><th>最近更新</th><th style="width:120px"></th></tr></thead>
+    <tbody>${list.length ? list.map(a => {
+      const app = APPS.find(x => x.id === a.appId);
+      const pctRaw = Math.max(0, Math.min(100, Math.round(a.expMin / 43200 * 100)));
+  const pct = a.expMin > 0 ? Math.max(1, pctRaw) : 0;
+      const col = a.status === 'ok' ? '#3f9e6a' : a.status === 'expiring' ? '#d9a441' : a.status === 'disabled' ? '#dcdcdc' : '#cc5a45';
+      return `<tr>
+        <td><div class="cell">${pfTile(app.pf, 26)}<div><div class="nm">${esc(a.name)}</div><div class="sub mono">${esc(a.userId)}</div></div></div></td>
+        <td><a class="lnk xs" onclick="event.stopPropagation();go('app-detail','${app.id}')">${esc(app.name)}</a></td>
+        <td>${stBdg(a.status)}</td>
+        <td><div class="xs num" style="margin-bottom:4px">${a.expMin > 0 ? fmtGap(a.expMin) : '<span class="faint">Token 已失效</span>'}</div>
+          ${mtrack(pct, col)}</td>
+        <td class="xs muted">${a.mode}${a.mode === '手动' ? '' : ` · 提前 ${PF[app.pf].lead}m`}</td>
+        <td class="xs muted">${ago(a.updated)}</td>
+        <td><div class="acts">
+          <button class="btn sm ghost" onclick="event.stopPropagation();go('account-detail','${a.id}')">详情</button>
+          <button class="btn sm" onclick="event.stopPropagation();demo('已提交刷新：${esc(a.name)}')">刷新</button>
+        </div></td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="7">${emptyBox('没有匹配的账户', '调整筛选条件，或重新搜索。', `<button class="btn" onclick="setF2({accQ:'',accSt:'all',accPf:'all'})">清空筛选</button>`)}</td></tr>`}</tbody>
+  </table></div></div>`,
+  `<div class="row" style="gap:6px"><span class="xs faint">每页</span>
+    <select class="sel" style="width:64px;height:27px;font-size:12px"><option>20</option><option>50</option></select></div>`)}
+  <div class="row xs faint" style="margin-top:8px;gap:12px">
+    <span>显示 ${list.length} / ${ACC.length} 条</span><span class="sp"></span>
+    <button class="btn sm ghost" disabled style="opacity:.45">上一页</button>
+    <span class="xs">1 / 1</span>
+    <button class="btn sm ghost" disabled style="opacity:.45">下一页</button>
+  </div>
+  <div style="margin-top:16px">${facts([
+    ['i-clock','提前量','平台级默认 120 分钟；巨量为 360 分钟（其 refresh_token 有效期更短）。'],
+    ['i-refresh','失败重试','按 30s / 2m / 8m 指数退避重试 3 次，仍失败则标记异常并告警。'],
+    ['i-shield','数据范围','运营只看到自己负责且已授权的账户；越权访问返回 404。']
+  ])}</div>
+</div>`;
+}
+
+/* ============================================================
+   8. 连接详情
+   ============================================================ */
+function vAccDetail() {
+  const a = ACC.find(x => x.id === state.id) || ACC[0];
+  const app = APPS.find(x => x.id === a.appId);
+  const p = PF[app.pf];
+  const pct = Math.max(0, Math.min(100, Math.round(a.expMin / 43200 * 100)));
+  const tone = a.status === 'ok' ? 'green' : a.status === 'expiring' ? 'amber' : 'red';
+  const real = LOGS.filter(l => l.acc === a.id);
+  const filler = [26, 138, 244, 372].map((t, i) => ({ id: 'f' + i, time: t, type: 'auto', acc: a.id, res: 'ok', code: '200', dur: 380 + i * 42, msg: '调度器按提前量自动刷新，Access 有效期顺延 30 天', actor: '系统' }));
+  const logs = [...real, ...filler].sort((x, y) => x.time - y.time).slice(0, 5);
+
+  return `<div class="view">
+  <a class="back" onclick="go('accounts')">${ic('i-chev-l')}连接账户</a>
+  ${pg(esc(a.name), `${p.name} · ${esc(app.name)} · 平台账号 <span class="mono">${esc(a.userId)}</span>`,
+    `<button class="btn" onclick="confirmDanger('重新发起授权','${esc(a.name)}')">${ic('i-link')}重新授权</button>
+     <button class="btn dark" onclick="demo('已提交手动刷新')">${ic('i-refresh')}立即刷新</button>`)}
+  <div class="split">
+    <div>
+      ${card('Token 状态', '', `<div class="cb">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="xs muted">Access Token 剩余</div>
+            <div class="row" style="gap:8px;margin-top:4px">
+              <div class="cd" data-cd="${a.expMin}" data-t="${Date.now()}" style="font-size:27px;font-weight:600;letter-spacing:-.03em;line-height:1.15;${a.expMin > 0 ? '' : 'color:var(--bad)'}">${a.expMin > 0 ? fmtGap(a.expMin) : '已过期'}</div>
+              ${a.status === 'expiring' ? bdg('warn','临期') : ''}
+            </div>
+            <div class="xs muted" style="margin-top:4px">到期 <span class="mono">${fmtTime(expAt(a.expMin))}</span> · 服务端时间校正</div>
+          </div>
+          <div style="text-align:right">
+            <div class="xs muted">刷新状态</div>
+            <div style="margin-top:6px">${stBdg(a.status)}</div>
+            <div class="xs faint" style="margin-top:6px">${a.mode}刷新</div>
+          </div>
+        </div>
+        <div style="margin-top:16px">${meter(pct, tone)}</div>
+        <div class="row" style="justify-content:space-between;margin-top:5px">
+          <span class="xs faint">已用 ${pct}%</span><span class="xs faint">周期 30 天</span>
+        </div>
+        <div class="grid2" style="margin-top:16px;gap:10px">
+          <div style="border:1px solid var(--line);border-radius:9px;padding:10px 12px">
+            <div class="xs muted">Refresh Token 剩余</div>
+            <div class="strong num" style="margin-top:2px">${a.rfhMin > 0 ? fmtGap(a.rfhMin) : '已过期'}</div>
+          </div>
+          <div style="border:1px solid var(--line);border-radius:9px;padding:10px 12px">
+            <div class="xs muted">下次自动刷新</div>
+            <div class="strong num" style="margin-top:2px">${a.expMin - p.lead > 0 ? fmtGap(a.expMin - p.lead) + ' 后' : '<span class="faint">待调度</span>'}</div>
+          </div>
+        </div>
+        ${a.status === 'failed' ? `<div style="margin-top:14px">${note('bad','<b>刷新失败</b>：平台返回 400 invalid_grant，refresh_token 已被平台侧撤销。需由账户所有人重新发起授权。')}</div>` : ''}
+        ${a.status === 'reauth' ? `<div style="margin-top:14px">${note('warn','<b>授权已失效</b>：用户在平台侧取消了授权，旧的 Access / Refresh 均不可用。')}</div>` : ''}
+      </div>`)}
+
+      ${card('刷新记录', '最近 5 条', `<div class="cb flush"><div class="tw"><table class="t">
+        <thead><tr><th style="width:100px">时间</th><th>方式</th><th>结果</th><th class="num">耗时</th><th>说明</th></tr></thead>
+        <tbody>${logs.map(l => `<tr>
+          <td class="xs muted">${ago(l.time)}</td>
+          <td class="xs">${l.type === 'manual' ? '手动' : l.type === 'skip' ? '跳过' : '自动'}</td>
+          <td>${l.res === 'ok' ? bdg('ok','成功') : l.res === 'skip' ? bdg('plain','跳过') : bdg('bad','失败')}</td>
+          <td class="num xs">${msText(l.dur)}</td>
+          <td class="xs muted ell" style="max-width:280px" title="${esc(l.msg)}">${esc(l.msg)}</td>
+        </tr>`).join('')}</tbody></table></div></div>`, `<button class="btn sm" onclick="go('logs')">全部日志</button>`)}
+    </div>
+
+    <div>
+      ${card('账户信息', '', `<div class="cb" style="padding:10px 18px">${kv([
+        ['账户名称', esc(a.name)],
+        ['平台账号', `<span class="mono">${esc(a.userId)}</span>`],
+        ['所属应用', `<a class="lnk" onclick="go('app-detail','${app.id}')">${esc(app.name)}</a>`],
+        ['授权方式', p.mode],
+        ['刷新方式', a.mode],
+        ['提前量', `${p.lead} 分钟`],
+        ['负责人', esc(a.owner)],
+        ['最近更新', `<span class="mono xs">${ago(a.updated)}</span>`]
+      ], { kw:74, plain:true })}</div>`)}
+
+      ${card('授权范围', '平台返回的 scope', `<div class="cb" style="padding:14px 18px">
+        <div class="row" style="gap:5px;flex-wrap:wrap">
+          ${(app.scope || '').split(',').map(s => bdg('plain', s.trim(), false)).join('')}
+        </div>
+        <div class="xs muted" style="margin-top:10px;line-height:1.7">授权由平台侧确认，AuthMan 只保存结果与到期时间，不缓存用户密码。</div>
+      </div>`)}
+
+      ${card('危险操作', '', `<div class="cb" style="padding:8px 18px">
+        <div class="srow"><div class="l"><h4>停用账户</h4><p>停止调度，保留已存 Token</p></div><div class="r"><button class="btn sm" onclick="demo('账户已停用')">停用</button></div></div>
+        <div class="srow"><div class="l"><h4>解绑账户</h4><p>清除 Token 并移出调度，进入回收站 30 天</p></div><div class="r"><button class="btn sm danger" onclick="confirmDanger('解绑账户','${esc(a.name)}')">解绑</button></div></div>
+      </div>`)}
+    </div>
+  </div>
+  <div style="margin-top:14px">${facts([
+    ['i-lock','密文存储','Token 使用 AES-256-GCM 加密，密钥由 KMS 托管，数据库里看不到明文。'],
+    ['i-clock','时钟校正','倒计时以服务端 server_time 校正后的 offset 计算，避免本机时间漂移。'],
+    ['i-alert','续期窗口','Access 到期前 2 小时进入续期窗口；续期失败不影响当前 Token 继续使用。']
+  ])}</div>
+</div>`;
+}
+
+/* ============================================================
+   9. 平台配置
+   ============================================================ */
+function vPlatforms() {
+  return `<div class="view">
+  ${pg('平台配置', '平台定义授权方式、刷新提前量与默认 scope。这里是只读视图，改动需走变更流程。',
+    `<button class="btn" onclick="demo('导出平台配置')">${ic('i-download')}导出配置</button>`)}
+  <div class="grid3">
+    ${Object.values(PF).map(p => {
+      const apps = APPS.filter(a => a.pf === p.key);
+      const accs = ACC.filter(a => apps.some(x => x.id === a.appId));
+      const share = Math.round(accs.length / ACC.length * 100);
+      return `<div class="card" style="cursor:pointer" onclick="go('platform-detail','${p.key}')">
+        <div class="cb">
+          <div class="row" style="gap:10px">
+            ${pfTile(p.key, 32)}
+            <div class="grow"><div style="font-size:13.5px;font-weight:560">${p.name}</div>
+              <div class="xs faint" style="margin-top:1px">${p.mode}</div></div>
+            ${bdg('ok','已启用')}
+          </div>
+          <div class="grid2" style="gap:1px;background:var(--line);border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-top:14px">
+            <div style="background:#fff;padding:9px 11px"><div class="xs faint">应用</div><div class="strong num" style="margin-top:1px">${apps.length}</div></div>
+            <div style="background:#fff;padding:9px 11px"><div class="xs faint">连接账户</div><div class="strong num" style="margin-top:1px">${accs.length}</div></div>
+          </div>
+          <div class="row" style="justify-content:space-between;margin-top:13px">
+            <span class="xs faint">账户占比</span><span class="xs muted num">${share}%</span></div>
+          ${mtrack(share, p.color)}
+          <div class="row" style="justify-content:space-between;margin-top:12px">
+            <span class="xs faint">刷新提前量</span><span class="xs muted">${p.lead} 分钟</span>
+          </div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>
+  ${card('平台能力对照', '', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th>平台</th><th>授权方式</th><th>默认 scope</th><th class="num">提前量</th><th>Refresh 有效期</th><th>状态</th></tr></thead>
+    <tbody>
+      <tr><td><div class="cell">${pfTile('baidu',22)}<span class="nm">百度营销</span></div></td><td class="xs muted">OAuth2 · 授权码</td><td><span class="mono xs">1007690</span></td><td class="num">120 分钟</td><td class="xs muted">30 天</td><td>${bdg('ok','正常')}</td></tr>
+      <tr><td><div class="cell">${pfTile('xiaohongshu',22)}<span class="nm">小红书</span></div></td><td class="xs muted">OAuth2 · 授权码</td><td><span class="mono xs">ad / material</span></td><td class="num">120 分钟</td><td class="xs muted">30 天</td><td>${bdg('ok','正常')}</td></tr>
+      <tr><td><div class="cell">${pfTile('oceanengine',22)}<span class="nm">巨量引擎</span></div></td><td class="xs muted">OAuth2 · 授权码 + 签名</td><td><span class="mono xs">ad, video</span></td><td class="num">360 分钟</td><td class="xs muted">15 天</td><td>${bdg('ok','正常')}</td></tr>
+    </tbody></table></div></div>`)}
+  <div style="margin-top:16px">${facts([
+    ['i-server','配置来源','平台参数由后端配置下发，前端只读；改配置需要运维变更单。'],
+    ['i-clock','提前量依据','按各平台 refresh_token 有效期设定，巨量 15 天所以提前量更长。'],
+    ['i-shield','scope 最小化','默认 scope 只申请投放与报表所需权限，素材权限单独审批。']
+  ])}</div>
+</div>`;
+}
+
+function vPfDetail() {
+  const p = PF[state.id] || PF.baidu;
+  const apps = APPS.filter(a => a.pf === p.key);
+  const accs = ACC.filter(a => apps.some(x => x.id === a.appId));
+  const tpls = TPLS.filter(t => t.pf === p.key);
+  return `<div class="view">
+  <a class="back" onclick="go('platforms')">${ic('i-chev-l')}平台配置</a>
+  ${pg(`<span class="row" style="gap:10px">${pfTile(p.key, 28)}${p.name}</span>`,
+    `${p.mode} · 默认提前量 ${p.lead} 分钟 · ${accs.length} 个连接账户`,
+    `<button class="btn" onclick="demo('编辑平台配置')">编辑配置</button>`)}
+  <div class="split">
+    <div>
+      ${card('应用', `${apps.length} 个`, `<div class="cb flush"><div class="tw"><table class="t">
+        <thead><tr><th>应用</th><th>App ID</th><th class="num">连接</th><th>状态</th><th style="width:70px"></th></tr></thead>
+        <tbody>${apps.map(a => `<tr>
+          <td><div class="cell"><div><div class="nm">${esc(a.name)}</div><div class="sub">${esc(a.owner)} · ${esc(a.created)}</div></div></div></td>
+          <td><span class="mono xs">${esc(a.appId)}</span></td>
+          <td class="num">${a.acc}</td><td>${stBdg(a.status)}</td>
+          <td><div class="acts"><button class="btn sm ghost" onclick="go('app-detail','${a.id}')">详情</button></div></td>
+        </tr>`).join('')}</tbody></table></div></div>`)}
+      ${card('授权链接模板', `${tpls.length} 个`, `<div class="cb flush"><div class="tw"><table class="t">
+        <thead><tr><th>模板</th><th>方法</th><th class="num">本月使用</th><th>更新</th><th style="width:70px"></th></tr></thead>
+        <tbody>${tpls.map(t => `<tr>
+          <td><div class="nm">${esc(t.name)}</div></td><td class="xs muted">${t.method}</td>
+          <td class="num">${t.used}</td><td class="xs muted">${esc(t.updated)}</td>
+          <td><div class="acts"><button class="btn sm ghost" onclick="go('template-detail','${t.id}')">查看</button></div></td>
+        </tr>`).join('')}</tbody></table></div></div>`)}
+    </div>
+    <div>
+      ${card('平台参数', '只读', `<div class="cb" style="padding:10px 18px">${kv([
+        ['平台标识', `<span class="mono">${p.key}</span>`],
+        ['授权方式', p.mode],
+        ['默认 scope', `<span class="mono xs">${p.key === 'baidu' ? '1007690' : p.key === 'xiaohongshu' ? 'ad, material' : 'ad, video'}</span>`],
+        ['默认提前量', `${p.lead} 分钟`],
+        ['Refresh 有效期', p.key === 'oceanengine' ? '15 天' : '30 天'],
+        ['回调白名单', '<span class="mono xs">auth.local</span>']
+      ], { kw:86, plain:true })}</div>`)}
+      ${card('健康度', '', `<div class="cb" style="padding:14px 18px">
+        <div class="row" style="justify-content:space-between"><span class="xs muted">账户正常率</span><span class="xs num">${Math.round(ACC.filter(a => a.status === 'ok' && apps.some(x => x.id === a.appId)).length / Math.max(1, accs.length) * 100)}%</span></div>
+        ${mtrack(Math.round(ACC.filter(a => a.status === 'ok' && apps.some(x => x.id === a.appId)).length / Math.max(1, accs.length) * 100), p.color)}
+        <div style="margin-top:14px">${note('warn','该平台最近 24 小时出现 1 次 <b>invalid_grant</b>，通常是用户侧撤销授权。')}</div>
+      </div>`)}
+    </div>
+  </div>
+</div>`;
+}
+
+/* ============================================================
+   10. 开发者账号
+   ============================================================ */
+function vDevelopers() {
+  const list = DEVS.filter(d => !F.devQ || (d.name + d.apiKey).toLowerCase().includes(F.devQ.toLowerCase()));
+  return `<div class="view">
+  ${pg('开发者账号', '平台级凭据（apiKey / secret）归属于开发者账号，应用只引用不复制；secret 仅在创建时展示一次。',
+    `<button class="btn dark" onclick="openCreate('开发者账号')">${ic('i-plus')}新建账号</button>`)}
+  <div class="row" style="margin-bottom:12px;gap:10px">
+    <div class="search">${ic('i-search')}<input class="input" placeholder="搜索名称或 apiKey" value="${esc(F.devQ)}" data-fk="devQ" oninput="onSearch(this,'devQ')"></div>
+    <div class="sp"></div>
+    <span class="xs faint">共 ${DEVS.length} 个账号 · 引用 ${APPS.length} 个应用</span>
+  </div>
+  ${card('', '', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th>账号</th><th>平台</th><th>apiKey</th><th>引用应用</th><th>最近更新</th><th style="width:130px"></th></tr></thead>
+    <tbody>${list.map(d => `<tr>
+      <td><div class="cell">${pfTile(d.pf, 26)}<div><div class="nm">${esc(d.name)}</div><div class="sub">${esc(d.note)}</div></div></div></td>
+      <td class="xs muted">${PF[d.pf].name}</td>
+      <td><span class="mono xs">${esc(d.apiKey.slice(0, 14))}…</span></td>
+      <td><div class="row" style="gap:4px;flex-wrap:wrap">${d.apps.map(id => `<span class="pill-code">${esc(APPS.find(a => a.id === id).name)}</span>`).join('')}</div></td>
+      <td class="xs muted">${esc(d.updated)}</td>
+      <td><div class="acts">
+        <button class="btn sm ghost" onclick="go('developer-detail','${d.id}')">详情</button>
+        <button class="btn sm" onclick="confirmDanger('轮换 secret','${esc(d.name)}')">轮换</button>
+      </div></td>
+    </tr>`).join('')}</tbody></table></div></div>`)}
+  <div style="margin-top:16px">${facts([
+    ['i-key','分层设计','开发者账号 = 平台级凭据；应用 = 业务隔离；账户 = 用户授权。三层互不复用。'],
+    ['i-alert','删除约束','有应用引用时禁止删除，必须先迁移或解绑。'],
+    ['i-shield','轮换建议','服务商账号按季度轮换；轮换后旧 secret 立即失效，需同步更新调用方。']
+  ])}</div>
+</div>`;
+}
+
+function vDevDetail() {
+  const d = DEVS.find(x => x.id === state.id) || DEVS[0];
+  const apps = APPS.filter(a => d.apps.includes(a.id));
+  return `<div class="view">
+  <a class="back" onclick="go('developers')">${ic('i-chev-l')}开发者账号</a>
+  ${pg(esc(d.name), `${PF[d.pf].name} · 平台级凭据，被 ${apps.length} 个应用引用`,
+    `<button class="btn" onclick="confirmDanger('轮换 secret','${esc(d.name)}')">${ic('i-refresh')}轮换 secret</button>`)}
+  <div class="split">
+    <div>
+      ${card('凭据', 'secret 不可再次读取', `<div class="cb">${kv([
+        ['apiKey', `<span class="mono">${esc(d.apiKey)}</span> <button class="btn sm ghost" onclick="copyText('${esc(d.apiKey)}','apiKey 已复制')">${ic('i-copy')}</button>`],
+        ['secret', `<span class="mono">${esc(d.secret)}</span> ${bdg('plain','已掩码')}`],
+        ['所属平台', PF[d.pf].name],
+        ['备注', esc(d.note)],
+        ['创建 / 更新', `<span class="mono xs">${esc(d.created)} → ${esc(d.updated)}</span>`]
+      ])}
+      <div style="margin-top:14px">${note('warn','secret 只在创建时展示一次；如遗失只能轮换。轮换会让使用旧 secret 的调用立即失败。')}</div>
+      </div>`)}
+      ${card('引用应用', `${apps.length} 个`, `<div class="cb flush"><div class="tw"><table class="t">
+        <thead><tr><th>应用</th><th>App ID</th><th class="num">连接账户</th><th>状态</th><th style="width:70px"></th></tr></thead>
+        <tbody>${apps.map(a => `<tr><td><div class="cell"><div><div class="nm">${esc(a.name)}</div><div class="sub">${esc(a.owner)}</div></div></div></td>
+          <td><span class="mono xs">${esc(a.appId)}</span></td><td class="num">${a.acc}</td><td>${stBdg(a.status)}</td>
+          <td><div class="acts"><button class="btn sm ghost" onclick="go('app-detail','${a.id}')">详情</button></div></td></tr>`).join('')}</tbody></table></div></div>`)}
+    </div>
+    <div>
+      ${card('使用情况', '', `<div class="cb" style="padding:14px 18px">
+        <div class="row" style="justify-content:space-between"><span class="xs muted">近 24h 调用</span><span class="strong num">842</span></div>
+        ${mtrack(58, 'var(--ink)')}
+        <div class="row" style="justify-content:space-between;margin-top:14px"><span class="xs muted">成功率</span><span class="strong num">99.6%</span></div>
+        ${mtrack(99, '#3f9e6a')}
+        <div class="xs faint" style="margin-top:12px">主要调用方：AuthMan 服务端（Token 换取与刷新）</div>
+      </div>`)}
+      ${card('危险操作', '', `<div class="cb" style="padding:10px 18px">
+        <div class="srow"><div class="l"><h4>删除账号</h4><p>需先解除 ${apps.length} 个应用引用</p></div><div class="r"><button class="btn sm danger" onclick="confirmDanger('删除开发者账号','${esc(d.name)}')">删除</button></div></div>
+        <div class="srow"><div class="l"><h4>禁用账号</h4><p>立即停止所有调用</p></div><div class="r"><button class="btn sm" onclick="demo('账号已禁用')">禁用</button></div></div>
+      </div>`)}
+    </div>
+  </div>
+</div>`;
+}
+/* ============================================================
+   11. 授权链接模板
+   ============================================================ */
+function vTemplates() {
+  const list = TPLS.filter(t => !F.tplQ || (t.name + t.url).toLowerCase().includes(F.tplQ.toLowerCase()));
+  return `<div class="view">
+  ${pg('授权链接模板', '模板把平台授权地址参数化。{state} 由服务端签发并落库，一次性、30 分钟有效，前端不得自行拼装。',
+    `<button class="btn dark" onclick="openCreate('授权链接模板')">${ic('i-plus')}新建模板</button>`)}
+  <div class="row" style="margin-bottom:12px;gap:10px">
+    <div class="search">${ic('i-search')}<input class="input" placeholder="搜索模板名称" value="${esc(F.tplQ)}" data-fk="tplQ" oninput="onSearch(this,'tplQ')"></div>
+    <div class="sp"></div>
+    <span class="xs faint">本月共签发 ${TPLS.reduce((s, t) => s + t.used, 0)} 次</span>
+  </div>
+  ${card('', '', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th>模板</th><th>平台</th><th>方法</th><th>授权地址</th><th class="num">本月签发</th><th>状态</th><th style="width:130px"></th></tr></thead>
+    <tbody>${list.map(t => `<tr>
+      <td><div class="cell">${pfTile(t.pf, 26)}<div><div class="nm">${esc(t.name)}</div><div class="sub">更新 ${esc(t.updated)}</div></div></div></td>
+      <td class="xs muted">${PF[t.pf].name}</td>
+      <td><span class="pill-code">${t.method}</span></td>
+      <td><span class="mono xs ell" style="max-width:340px;display:inline-block">${esc(t.url.replace('https://', ''))}</span></td>
+      <td class="num">${t.used}</td>
+      <td>${stBdg(t.status)}</td>
+      <td><div class="acts">
+        <button class="btn sm ghost" onclick="go('template-detail','${t.id}')">详情</button>
+        <button class="btn sm" onclick="copyText('${esc(t.url)}','授权地址模板已复制')">复制</button>
+      </div></td>
+    </tr>`).join('')}</tbody></table></div></div>`)}
+  <div style="margin-top:16px">${facts([
+    ['i-link','state 规则','服务端签发 UUID + HMAC，落库绑定应用与操作人，使用一次即失效。'],
+    ['i-lock','回调校验','redirect_uri 必须与平台登记完全一致，https 强制。'],
+    ['i-clock','有效期','授权链接 30 分钟过期；过期后需重新签发，不复用旧 state。']
+  ])}</div>
+</div>`;
+}
+
+function vTplDetail() {
+  const t = TPLS.find(x => x.id === state.id) || TPLS[0];
+  const url = t.url;
+  const hl = esc(url)
+    .replace(/\{(\w+)\}/g, '<span class="n">{$1}</span>')
+    .replace(/^https:\/\/([^/]+)/, 'https://<span class="k">$1</span>')
+    .replace(/\?([^=]+)=/g, '?<span class="k">$1</span>=');
+  return `<div class="view">
+  <a class="back" onclick="go('templates')">${ic('i-chev-l')}授权链接模板</a>
+  ${pg(esc(t.name), `${PF[t.pf].name} · ${t.method} · ${t.enc}`,
+    `<button class="btn" onclick="copyText('${esc(url)}','已复制')">${ic('i-copy')}复制地址</button>
+     <button class="btn dark" onclick="demo('生成一条带 state 的授权链接')">生成授权链接</button>`)}
+  <div class="split">
+    <div>
+      ${card('授权地址', '占位符在签发时替换', `<div class="cb">${codeBlock('GET', hl, { html:true, wrap:true })}
+        <div style="margin-top:12px">${note('warn','不要把 {state} 交给前端生成或复用：state 与服务端会话绑定，复用会导致授权被拒或串号。')}</div>
+      </div>`)}
+      ${card('参数说明', '', `<div class="cb flush"><div class="tw"><table class="t">
+        <thead><tr><th>参数</th><th>必填</th><th>说明</th><th>示例</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill-code">app_id</span></td><td>${bdg('plain','是',false)}</td><td class="xs muted">应用的 App ID，由平台分配</td><td><span class="mono xs">4960345965958561794</span></td></tr>
+          <tr><td><span class="pill-code">redirect_uri</span></td><td>${bdg('plain','是',false)}</td><td class="xs muted">授权成功后的回跳地址，需与登记一致</td><td><span class="mono xs">https://auth.local/…</span></td></tr>
+          <tr><td><span class="pill-code">state</span></td><td>${bdg('plain','是',false)}</td><td class="xs muted">服务端签发，一次性，30 分钟有效</td><td><span class="mono xs">st_9c2f…</span></td></tr>
+          <tr><td><span class="pill-code">scope</span></td><td>${bdg('plain','否',false)}</td><td class="xs muted">申请的权限范围，缺省用应用配置</td><td><span class="mono xs">${t.pf === 'baidu' ? '1007690' : 'ad'}</span></td></tr>
+          <tr><td><span class="pill-code">sign</span></td><td>${t.pf === 'oceanengine' ? bdg('plain','是',false) : bdg('plain','否',false)}</td><td class="xs muted">巨量要求对参数签名，HMAC-SHA256</td><td><span class="mono xs">9f2a…</span></td></tr>
+        </tbody></table></div></div>`)}
+    </div>
+    <div>
+      ${card('签发记录', '最近 5 条', `<div class="cb" style="padding:2px 18px">
+        ${[['14:22', '陈运营', '成功'], ['13:58', '赵运营', '成功'], ['11:40', '陈运营', '已过期'], ['10:12', '李运营', '成功'], ['昨天 18:02', '赵运营', '成功']].map(([t2, who, r]) => `
+          <div class="lrow" style="padding:9px 0">
+            <span class="dot" style="background:${r === '成功' ? '#3f9e6a' : '#bdbdbd'}"></span>
+            <div class="grow"><div style="font-size:12.5px">${who} 签发</div><div class="xs faint mono">st_${Math.random().toString(16).slice(2, 8)}</div></div>
+            <span class="xs ${r === '成功' ? 'muted' : 'faint'}">${t2} · ${r}</span>
+          </div>`).join('')}
+      </div>`)}
+      ${card('使用方式', '', `<div class="cb" style="padding:14px 18px;font-size:12.5px;color:var(--muted);line-height:1.85">
+        1. 服务端调用 <span class="pill-code">POST /v1/authorize-links</span> 签发<br>
+        2. 把返回的 URL 交给用户或跳转<br>
+        3. 用户在平台完成授权，回跳带 code 与 state<br>
+        4. 服务端校验 state 后换取 Token 并落库
+      </div>`)}
+    </div>
+  </div>
+</div>`;
+}
+
+/* ============================================================
+   12. 刷新日志
+   ============================================================ */
+function vLogs() {
+  const list = LOGS.filter(l => (F.logType === 'all' || l.type === F.logType) &&
+    (!F.logQ || (l.msg + l.code).toLowerCase().includes(F.logQ.toLowerCase())));
+  const okN = LOGS.filter(l => l.res === 'ok').length;
+  return `<div class="view">
+  ${pg('刷新日志', '每次刷新都记录请求 ID、结果与耗时；失败日志保留原始响应摘要，便于对齐平台侧。',
+    `<button class="btn" onclick="demo('已导出 CSV')">${ic('i-download')}导出 CSV</button>`)}
+  ${sumstrip([['刷新总数（近 24h）', '1,920'], ['成功', '1,904'], ['失败', '16'], ['平均耗时', '462 ms']])}
+  <div class="row" style="margin-bottom:12px;gap:10px;flex-wrap:wrap">
+    ${chips([['all','全部'],['auto','自动'],['manual','手动'],['skip','跳过']], F.logType, v => `setF('logType','${v}')`)}
+    <div class="sp"></div>
+    <div class="search">${ic('i-search')}<input class="input" placeholder="搜索错误码或说明" value="${esc(F.logQ)}" data-fk="logQ" oninput="onSearch(this,'logQ')"></div>
+    <button class="btn sm ghost" onclick="demo('时间范围筛选')">${ic('i-clock')}近 24 小时</button>
+  </div>
+  ${card('', '', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th style="width:96px">时间</th><th>账户</th><th style="width:74px">方式</th><th>结果</th><th class="num" style="width:88px">耗时</th><th>说明</th><th style="width:64px"></th></tr></thead>
+    <tbody>${list.map(l => {
+      const a = ACC.find(x => x.id === l.acc);
+      const open = !!EXP[l.id];
+      return `<tr class="${open ? 'on' : ''}">
+        <td class="xs muted num">${ago(l.time)}</td>
+        <td><div class="cell"><span class="dot" style="background:${l.res === 'ok' ? '#3f9e6a' : l.res === 'fail' ? '#cc5a45' : '#c9c9c9'}"></span>
+          <div><div class="nm">${esc(a.name)}</div><div class="sub">${esc(APPNAME(a))}</div></div></div></td>
+        <td class="xs muted">${l.type === 'manual' ? '手动' : l.type === 'skip' ? '跳过' : '自动'}</td>
+        <td>${l.res === 'ok' ? bdg('ok','成功') : l.res === 'skip' ? bdg('plain','跳过') : bdg('bad','失败')}</td>
+        <td class="num xs">${msText(l.dur)}</td>
+        <td class="xs muted ell" style="max-width:320px" title="${esc(l.msg)}">${esc(l.msg)}</td>
+        <td><div class="acts"><button class="btn sm ghost" onclick="toggleExp('${l.id}')">${open ? '收起' : '详情'}</button></div></td>
+      </tr>
+      ${open ? `<tr class="detail"><td colspan="7">
+        <div class="split" style="gap:16px">
+          <div>
+            <div class="xs muted" style="margin-bottom:6px">原始响应摘要</div>
+            ${codeBlock('response', JSON.stringify({ request_id: 'req_' + l.id + '9f2a', code: l.code, duration_ms: l.dur, account: l.acc, type: l.type, result: l.res, message: l.msg }, null, 2), { light:true, hideHead:true })}
+          </div>
+          <div>${kv([
+            ['请求 ID', `<span class="mono">req_${l.id}9f2a</span>`],
+            ['触发人', esc(l.actor)],
+            ['平台', PF[APPS.find(x => x.id === ACC.find(y => y.id === l.acc).appId).pf].name],
+            ['错误码', `<span class="mono">${esc(l.code)}</span>`],
+            ['已重试', l.res === 'fail' ? '3 次（30s / 2m / 8m）' : '0 次']
+          ], { kw:64, plain:true })}</div>
+        </div>
+      </td></tr>` : ''}`;
+    }).join('')}</tbody></table></div></div>`,
+    `<div class="row" style="gap:6px"><span class="xs faint">每页</span>
+      <select class="sel" style="width:64px;height:27px;font-size:12px"><option>20</option><option>50</option></select></div>`)}
+  <div class="row xs faint" style="margin-top:8px;gap:12px">
+    <span>显示 ${list.length} / ${LOGS.length} 条 · 成功 ${okN} 条</span><span class="sp"></span>
+    <button class="btn sm ghost" disabled style="opacity:.45">上一页</button><span class="xs">1 / 1</span>
+    <button class="btn sm ghost" disabled style="opacity:.45">下一页</button>
+  </div>
+</div>`;
+}
+const APPNAME = a => APPS.find(x => x.id === a.appId).name;
+
+/* ============================================================
+   13. 审计日志
+   ============================================================ */
+function vAudit() {
+  const list = AUDITS.filter(a => (F.audType === 'all' || a.type === F.audType) &&
+    (!F.audQ || (a.act + a.target + a.actor).toLowerCase().includes(F.audQ.toLowerCase())));
+  const tone = r => r === '成功' || r === '允许' ? 'ok' : r === '拒绝' || r === '失败' ? 'bad' : 'warn';
+  return `<div class="view">
+  ${pg('审计日志', '登录、刷新、配置变更与 MCP 工具调用全量留痕，保留 180 天，可按操作人、目标与结果检索。',
+    `<button class="btn" onclick="demo('已导出审计报表')">${ic('i-download')}导出</button>`)}
+  <div class="row" style="margin-bottom:12px;gap:10px;flex-wrap:wrap">
+    ${chips([['all','全部'],['user','用户操作'],['system','系统任务'],['mcp','MCP 调用']], F.audType, v => `setF('audType','${v}')`)}
+    <div class="sp"></div>
+    <div class="search">${ic('i-search')}<input class="input" placeholder="搜索操作、目标或操作人" value="${esc(F.audQ)}" data-fk="audQ" oninput="onSearch(this,'audQ')"></div>
+  </div>
+  ${card('', '', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th style="width:96px">时间</th><th style="width:158px">操作人</th><th>操作</th><th>目标</th><th>来源</th><th>结果</th><th style="width:64px"></th></tr></thead>
+    <tbody>${list.map(a => {
+      const open = !!EXP[a.id];
+      return `<tr class="${open ? 'on' : ''}">
+        <td class="xs muted num">${ago(a.time)}</td>
+        <td><div class="cell">${a.type === 'mcp'
+            ? `<span class="tile" style="width:22px;height:22px;background:#f5f3ff;color:#5b47c9">${ic('i-mcp')}</span>`
+            : a.type === 'system'
+            ? `<span class="tile" style="width:22px;height:22px;background:#f4f4f4;color:#6b6b6b">${ic('i-cpu')}</span>`
+            : `<span class="ava" style="width:22px;height:22px;font-size:10px">${esc(a.actor.slice(0, 1))}</span>`}
+          <span class="xs ell" style="max-width:112px" title="${esc(a.actor)}">${esc(a.actor)}</span></div></td>
+        <td><span class="xs" style="color:var(--ink)">${esc(a.act)}</span></td>
+        <td class="xs muted ell" style="max-width:230px" title="${esc(a.target)}">${esc(a.target)}</td>
+        <td><span class="mono xs">${esc(a.ip)}</span></td>
+        <td>${bdg(tone(a.res), a.res)}</td>
+        <td><div class="acts"><button class="btn sm ghost" onclick="toggleExp('${a.id}')">${open ? '收起' : '详情'}</button></div></td>
+      </tr>
+      ${open ? `<tr class="detail"><td colspan="7"><div class="split" style="gap:16px">
+        <div>
+          <div class="xs muted" style="margin-bottom:6px">上下文摘要</div>
+          ${codeBlock('', a.digest, { light:true, hideHead:true })}
+        </div>
+        <div>${kv([
+          ['事件 ID', `<span class="mono">evt_${a.id}7c</span>`],
+          ['类型', a.type === 'mcp' ? 'MCP 工具调用' : a.type === 'system' ? '系统任务' : '用户操作'],
+          ['客户端', esc(a.client || '—')],
+          ['会话', a.sess ? `<span class="mono">${esc(a.sess)}</span>` : '—'],
+          ['工具', a.tool ? `<span class="mono">${esc(a.tool)}</span>` : '—']
+        ], { kw:64, plain:true })}</div>
+      </div></td></tr>` : ''}`;
+    }).join('')}</tbody></table></div></div>`,
+    `<div class="row" style="gap:6px"><span class="xs faint">保留 180 天</span></div>`)}
+  <div style="margin-top:16px">${facts([
+    ['i-mcp','MCP 调用','工具名、入参摘要、返回条数与客户端版本都会记录；不记录明文 Token。'],
+    ['i-shield','防篡改','日志只追加不可改，按天归档；导出会带签名校验。'],
+    ['i-lock','敏感字段','手机号、Token、secret 在日志中统一掩码，仅保留尾号。']
+  ])}</div>
+</div>`;
+}
+
+/* ============================================================
+   14. API Key
+   ============================================================ */
+function vApiKeys() {
+  const list = KEYS.filter(k => F.keySt === 'all' || k.status === F.keySt);
+  return `<div class="view">
+  ${pg('API Key', 'Key 用于调用 REST API 或挂载 MCP 客户端。创建后完整值只展示一次，之后仅保留前缀。',
+    `<button class="btn dark" onclick="openCreate('API Key')">${ic('i-plus')}新建 Key</button>`)}
+  <div class="row" style="margin-bottom:12px;gap:10px;flex-wrap:wrap">
+    ${chips([['all','全部'],['on','启用'],['off','已停用']], F.keySt, v => `setF('keySt','${v}')`)}
+    <div class="sp"></div>
+    <span class="xs faint">4 个 Key · 2 个开启 MCP</span>
+  </div>
+  ${card('', '', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th>名称</th><th>前缀</th><th>权限范围</th><th>MCP</th><th>绑定用户</th><th>最近使用</th><th>状态</th><th style="width:130px"></th></tr></thead>
+    <tbody>${list.map(k => `<tr>
+      <td><div class="cell"><span class="tile" style="width:26px;height:26px;background:#f4f4f4;color:#5c5c5c">${ic('i-key', 'sm')}</span>
+        <div><div class="nm">${esc(k.name)}</div><div class="sub">创建 ${esc(k.created)}</div></div></div></td>
+      <td><span class="mono xs">${esc(k.prefix)}…</span></td>
+      <td><div class="row" style="gap:4px;flex-wrap:wrap">${k.scope.map(s => `<span class="pill-code">${s}</span>`).join('')}</div></td>
+      <td>${k.mcp ? bdg('new','已开启',false) : '<span class="xs faint">—</span>'}</td>
+      <td class="xs muted">${k.bound ? esc(USERS.find(u => u.id === k.bound).name) : '—'}</td>
+      <td class="xs muted">${k.lastUse < 60 ? ago(k.lastUse) : ago(k.lastUse)}</td>
+      <td>${stBdg(k.status)}</td>
+      <td><div class="acts">
+        <button class="btn sm ghost" onclick="go('apikey-detail','${k.id}')">详情</button>
+        <button class="btn sm" onclick="demo('已停用 ${esc(k.name)}')">${k.status === 'on' ? '停用' : '启用'}</button>
+      </div></td>
+    </tr>`).join('')}</tbody></table></div></div>`)}
+  <div style="margin-top:16px">${facts([
+    ['i-terminal','REST 调用','Authorization: Bearer <key>，按 scope 鉴权，超出范围返回 403。'],
+    ['i-mcp','MCP 接入','同一 Key 可作为 MCP 服务凭据；Token 读取类工具默认关闭。'],
+    ['i-shield','绑定用户','Key 绑定到具体用户后，审计可追溯到人；服务类 Key 建议不绑定。']
+  ])}</div>
+</div>`;
+}
+
+function vKeyDetail() {
+  const k = KEYS.find(x => x.id === state.id) || KEYS[0];
+  const mcpCfg = {
+    mcpServers: {
+      authman: {
+        url: 'https://auth.local/mcp',
+        headers: { Authorization: 'Bearer ' + k.prefix + '••••••••' }
+      }
+    }
+  };
+  const calls = [['authman_list_accounts', '142', '成功', 210], ['authman_get_token', '0', '拒绝', 4], ['authman_refresh_account', '38', '成功', 640], ['authman_list_logs', '61', '成功', 180]];
+  return `<div class="view">
+  <a class="back" onclick="go('apikeys')">${ic('i-chev-l')}API Key</a>
+  ${pg(esc(k.name), `<span class="mono">${esc(k.prefix)}…</span> · 创建于 ${esc(k.created)} · 到期 ${esc(k.expires)}`,
+    `<button class="btn" onclick="confirmDanger('停用 Key','${esc(k.name)}')">${k.status === 'on' ? '停用' : '启用'}</button>
+     <button class="btn dark" onclick="confirmDanger('轮换 Key','${esc(k.name)}')">${ic('i-refresh')}轮换</button>`)}
+  <div class="split">
+    <div>
+      ${card('Key 信息', '', `<div class="cb">${kv([
+        ['前缀', `<span class="mono">${esc(k.prefix)}</span>`],
+        ['权限范围', `<div class="row" style="gap:4px;flex-wrap:wrap">${k.scope.map(s => `<span class="pill-code">${s}</span>`).join('')}</div>`],
+        ['MCP 接入', k.mcp ? bdg('new','已开启',false) + ' <span class="xs faint">可用 MCP 工具集</span>' : bdg('plain','未开启')],
+        ['绑定用户', k.bound ? `<a class="lnk" onclick="go('user-detail','${k.bound}')">${esc(USERS.find(u => u.id === k.bound).name)}</a>` : '<span class="faint">未绑定（服务级）</span>'],
+        ['速率限制', esc(k.rate)],
+        ['累计调用', `<span class="num">${num(k.calls)}</span> 次`],
+        ['最近使用', ago(k.lastUse)]
+      ])}
+      <div style="margin-top:14px">${note('warn','Key 完整值只在创建成功时展示一次。如已遗失，只能轮换新 Key 并更新调用方。')}</div>
+      </div>`)}
+      ${card('最近调用', '按工具聚合 · 近 24h', `<div class="cb flush"><div class="tw"><table class="t">
+        <thead><tr><th>工具 / 端点</th><th class="num">次数</th><th>结果</th><th class="num">平均耗时</th></tr></thead>
+        <tbody>${calls.map(([n, c, r, d]) => `<tr>
+          <td><span class="mono xs">${n}</span></td><td class="num">${c}</td>
+          <td>${r === '成功' ? bdg('ok','成功') : bdg('bad','拒绝')}</td><td class="num xs">${msText(d)}</td></tr>`).join('')}</tbody>
+      </table></div></div>`, `<button class="btn sm" onclick="go('audit')">审计日志</button>`)}
+    </div>
+    <div>
+      ${card('MCP 接入', '客户端配置片段', `<div class="cb">
+        ${codeBlock('mcp.json', hlJson(mcpCfg), { html:true })}
+        <div class="row" style="gap:6px;margin-top:10px">
+          <button class="btn sm" onclick="copyText('${esc(JSON.stringify(mcpCfg))}','配置片段已复制')">${ic('i-copy')}复制配置</button>
+          <button class="btn sm ghost" onclick="demo('连接测试：握手成功，工具 6 个')">测试连接</button>
+        </div>
+        <div style="margin-top:12px">${note('','MCP 端点：<span class="mono xs">https://auth.local/mcp</span>，支持 6 个工具，Token 读取默认关闭。')}</div>
+      </div>`)}
+      ${card('可用工具', '', `<div class="cb" style="padding:2px 18px">
+        ${[['authman_list_accounts','列出账户与状态','允许'],['authman_get_account','账户详情与到期时间','允许'],['authman_refresh_account','触发刷新','允许'],['authman_list_logs','查询刷新日志','允许'],['authman_get_token','返回明文 Token','已禁用']].map(([t, d, s]) => `
+          <div class="lrow" style="padding:9px 0;cursor:default">
+            <div class="grow"><div class="mono xs" style="color:var(--ink)">${t}</div><div class="xs faint" style="margin-top:1px">${d}</div></div>
+            ${bdg(s === '允许' ? 'ok' : 'bad', s)}
+          </div>`).join('')}
+      </div>`)}
+    </div>
+  </div>
+</div>`;
+}
+/* ============================================================
+   15. API 与 MCP 文档
+   ============================================================ */
+function vRestApi() {
+  const tab = F.docTab || 'rest';
+  const navItem = (l, on) => `<a class="docnav-a ${on ? 'on' : ''}" onclick="demo('文档锚点：${l}')">${l}</a>`;
+
+  const restBody = `
+    <h2 style="font-size:17px;font-weight:600;letter-spacing:-.018em">认证</h2>
+    <p class="muted" style="margin-top:6px;line-height:1.7;font-size:13px">所有请求都通过 <span class="pill-code">Authorization: Bearer &lt;API Key&gt;</span> 认证。Key 的 scope 决定可访问的端点；越权返回 403，未认证返回 401。服务端时间以响应头 <span class="pill-code">server_time</span> 为准。</p>
+
+    <h2 style="font-size:17px;font-weight:600;letter-spacing:-.018em;margin-top:26px">列出账户</h2>
+    <div class="row" style="gap:8px;margin-top:8px"><span class="pill-code" style="background:var(--green-bg);border-color:#dcece2;color:var(--green)">GET</span><span class="mono">/v1/accounts</span></div>
+    <p class="muted" style="margin-top:6px;font-size:13px">返回当前 Key 可见的账户列表，按平台与状态筛选。运营级 Key 只能看到已授权账户。</p>
+    <div class="tw" style="margin-top:12px;border:1px solid var(--line);border-radius:9px">
+      <table class="t"><thead><tr><th>参数</th><th>位置</th><th>类型</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill-code">platform</span></td><td class="xs muted">query</td><td class="xs mono">string</td><td class="xs muted">baidu / xiaohongshu / oceanengine</td></tr>
+        <tr><td><span class="pill-code">status</span></td><td class="xs muted">query</td><td class="xs mono">string</td><td class="xs muted">ok / expiring / failed / reauth / disabled</td></tr>
+        <tr><td><span class="pill-code">limit</span></td><td class="xs muted">query</td><td class="xs mono">int</td><td class="xs muted">默认 20，最大 100</td></tr>
+      </tbody></table>
+    </div>
+    <div style="margin-top:12px">${codeBlock('200 OK', hlJson({
+      data: [{ id: 'c1', name: '百度 · 主推广号', platform: 'baidu', app_id: 'a1', status: 'ok', expires_at: '2026-12-15T09:20:00Z', refresh_mode: 'auto' }],
+      has_more: false, server_time: '2026-12-12T14:15:03Z'
+    }), { html:true })}</div>
+    <div style="margin-top:12px">${codeBlock('cURL', `curl https://auth.local/v1/accounts?platform=baidu \\
+  -H "Authorization: Bearer am_live_9f2a••••"`, { light:true })}</div>
+
+    <h2 style="font-size:17px;font-weight:600;letter-spacing:-.018em;margin-top:28px">刷新账户 Token</h2>
+    <div class="row" style="gap:8px;margin-top:8px"><span class="pill-code" style="background:var(--warn-bg);border-color:var(--cream-line);color:var(--warn)">POST</span><span class="mono">/v1/accounts/{id}/refresh</span></div>
+    <p class="muted" style="margin-top:6px;font-size:13px">触发一次同步刷新。成功后旧 Access Token 立即失效，返回新的到期时间；失败返回平台侧错误码。</p>
+    <div style="margin-top:12px">${codeBlock('200 OK', hlJson({ id: 'c1', status: 'ok', refreshed: true, expires_at: '2026-12-15T10:02:41Z', duration_ms: 386 }), { html:true })}</div>
+    <div style="margin-top:12px">${note('warn','<b>幂等性</b>：同一账户 30 秒内重复调用返回 <span class="pill-code">409 refresh_in_progress</span>，客户端应按指数退避重试。')}</div>
+
+    <h2 style="font-size:17px;font-weight:600;letter-spacing:-.018em;margin-top:28px">错误码</h2>
+    <div class="tw" style="margin-top:10px;border:1px solid var(--line);border-radius:9px">
+      <table class="t"><thead><tr><th>HTTP</th><th>code</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td class="num xs">401</td><td><span class="mono xs">unauthorized</span></td><td class="xs muted">Key 缺失或已停用</td></tr>
+        <tr><td class="num xs">403</td><td><span class="mono xs">scope_denied</span></td><td class="xs muted">Key 没有该 scope（如未开启 mcp:read）</td></tr>
+        <tr><td class="num xs">404</td><td><span class="mono xs">account_not_found</span></td><td class="xs muted">账户不存在，或不在当前数据范围</td></tr>
+        <tr><td class="num xs">429</td><td><span class="mono xs">rate_limited</span></td><td class="xs muted">超出每分钟请求上限，响应头带 retry_after</td></tr>
+      </tbody></table>
+    </div>`;
+
+  const mcpBody = `
+    <h2 style="font-size:17px;font-weight:600;letter-spacing:-.018em">MCP 端点</h2>
+    <p class="muted" style="margin-top:6px;line-height:1.7;font-size:13px">AuthMan 提供远程 MCP Server（Streamable HTTP），用同一个 API Key 认证。适合把账户状态、到期时间与刷新记录接入 Claude Desktop、IDE Agent 等客户端。</p>
+    <div style="margin-top:10px">${codeBlock('', 'https://auth.local/mcp', { light:true, hideHead:true })}</div>
+
+    <h2 style="font-size:17px;font-weight:600;letter-spacing:-.018em;margin-top:26px">客户端配置</h2>
+    ${codeBlock('mcp.json', hlJson({ mcpServers: { authman: { url: 'https://auth.local/mcp', headers: { Authorization: 'Bearer am_live_9f2a••••' } } } }), { html:true })}
+
+    <h2 style="font-size:17px;font-weight:600;letter-spacing:-.018em;margin-top:26px">工具</h2>
+    <div class="tw" style="margin-top:10px;border:1px solid var(--line);border-radius:9px">
+      <table class="t"><thead><tr><th>工具</th><th>说明</th><th>所需 scope</th><th>默认</th></tr></thead>
+      <tbody>
+        ${[['authman_list_accounts', '列出账户与状态', 'mcp:read', '开启'],
+           ['authman_get_account', '单个账户详情与到期时间', 'mcp:read', '开启'],
+           ['authman_refresh_account', '触发刷新并返回新到期时间', 'mcp:refresh', '开启'],
+           ['authman_list_logs', '查询刷新日志（脱敏）', 'mcp:read', '开启'],
+           ['authman_get_token', '返回明文 Token', 'mcp:token', '关闭']].map(([t, d, s, o]) => `
+          <tr><td><span class="mono xs">${t}</span></td><td class="xs muted">${d}</td><td><span class="pill-code">${s}</span></td>
+          <td>${o === '开启' ? bdg('ok','开启') : bdg('bad','关闭')}</td></tr>`).join('')}
+      </tbody></table>
+    </div>
+
+    <div class="grid2" style="margin-top:18px;gap:12px">
+      ${card('调用示例', '在客户端里直接提问', `<div class="cb" style="font-size:12.5px;color:var(--muted);line-height:1.8">
+        「列出所有百度账户里 24 小时内到期的，<br>并按到期时间排序」<br><br>
+        <span class="faint">客户端会依次调用 authman_list_accounts，再按 expires_at 过滤。</span>
+      </div>`)}
+      ${card('安全默认', '', `<div class="cb" style="font-size:12.5px;color:var(--muted);line-height:1.8">
+        · 明文 Token 工具默认关闭，需超管开启<br>
+        · 每次工具调用写审计日志（含客户端版本）<br>
+        · 单 Key 可限速，超限返回 rate_limited<br>
+        · 不支持写入平台数据，只读 + 刷新
+      </div>`)}
+    </div>`;
+
+  return `<div class="view">
+  ${pg('API 与 MCP 文档', 'REST 用于服务端集成，MCP 用于把账户能力接入 AI 客户端。两者共用同一套 Key 与审计。',
+    `<button class="btn" onclick="copyText('https://auth.local/v1','Base URL 已复制')">${ic('i-copy')}Base URL</button>
+     <button class="btn dark" onclick="demo('下载 OpenAPI 3.1 描述文件')">${ic('i-download')}OpenAPI</button>`)}
+  ${tabs([['rest','REST API'],['mcp','MCP Server'],['auth','认证与限额'],['change','变更记录']], tab, 'setDocTab')}
+  ${tab === 'change' ? card('变更记录', '', `<div class="cb flush"><div class="tw"><table class="t">
+      <thead><tr><th style="width:110px">日期</th><th>版本</th><th>变更</th></tr></thead>
+      <tbody>
+        <tr><td class="xs muted">2026-12-01</td><td>v1.2</td><td class="xs muted">新增 <span class="pill-code">/v1/accounts/{id}/refresh</span>；MCP 增加 authman_list_logs</td></tr>
+        <tr><td class="xs muted">2026-10-18</td><td>v1.1</td><td class="xs muted">响应增加 server_time，用于前端倒计时校正</td></tr>
+        <tr><td class="xs muted">2026-08-02</td><td>v1.0</td><td class="xs muted">首个稳定版本：账户、授权链接、刷新日志</td></tr>
+      </tbody></table></div></div>`) : `
+  <div style="display:grid;grid-template-columns:172px minmax(0,1fr);gap:30px;align-items:start">
+    <aside style="position:sticky;top:74px">
+      <div class="docnav">
+        <div class="docnav-t">开始</div>
+        ${navItem('概览', true)}${navItem('认证')}${navItem('错误码')}
+        <div class="docnav-t">端点</div>
+        ${navItem('列出账户')}${navItem('账户详情')}${navItem('刷新 Token')}${navItem('刷新日志')}
+        <div class="docnav-t">资源</div>
+        ${navItem('授权链接')}${navItem('MCP 工具')}
+      </div>
+    </aside>
+    <div style="max-width:720px">
+      ${tab === 'mcp' ? mcpBody : tab === 'auth' ? `
+        <h2 style="font-size:17px;font-weight:600">认证与限额</h2>
+        <p class="muted" style="margin-top:6px;font-size:13px;line-height:1.7">Key 的 scope 与速率限制在创建时设定，可在 API Key 详情页调整。默认限额按 Key 维度计算，不按 IP。</p>
+        ${card('限额', '', `<div class="cb">${kv([
+          ['默认速率', '120 req/min'],
+          ['突发', '20 req/s，令牌桶'],
+          ['超限响应', '<span class="mono">429 rate_limited</span> + <span class="mono">retry_after</span>'],
+          ['并发刷新', '同一账户 1 个，冲突返回 409'],
+          ['时间戳', '响应头 <span class="mono">server_time</span>，ISO 8601 UTC']
+        ])}</div>`)}
+        <div style="margin-top:14px">${note('','签名校验：MCP 与 REST 都只接受 Bearer；不接受把 Key 放在 URL 参数里，避免进访问日志。')}</div>` : restBody}
+    </div>
+  </div>`}
+</div>`;
+}
+function setDocTab(t) { F.docTab = t; render(); }
+
+/* ============================================================
+   16. 用户管理
+   ============================================================ */
+function vUsers() {
+  const list = USERS.filter(u => (F.userRole === 'all' || u.role === F.userRole) &&
+    (!F.userQ || (u.name + u.username).toLowerCase().includes(F.userQ.toLowerCase())));
+  return `<div class="view">
+  ${pg('用户管理', '账号不可自助注册，由超级管理员创建并分配角色。停用后立即无法登录，历史操作仍留在审计日志里。',
+    `<button class="btn dark" onclick="openCreate('用户')">${ic('i-plus')}新建用户</button>`)}
+  <div class="row" style="margin-bottom:12px;gap:10px;flex-wrap:wrap">
+    ${chips([['all','全部'],['superadmin','超级管理员'],['admin','管理员'],['operator','运营']], F.userRole, v => `setF('userRole','${v}')`)}
+    <div class="sp"></div>
+    <div class="search">${ic('i-search')}<input class="input" placeholder="搜索姓名或用户名" value="${esc(F.userQ)}" data-fk="userQ" oninput="onSearch(this,'userQ')"></div>
+  </div>
+  ${card('', '', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th>用户</th><th>角色</th><th>数据范围</th><th>MFA</th><th>最近登录</th><th>状态</th><th style="width:110px"></th></tr></thead>
+    <tbody>${list.map(u => `<tr>
+      <td><div class="cell"><span class="ava" style="width:26px;height:26px;font-size:11px">${esc(u.name.slice(0,1))}</span>
+        <div><div class="nm">${esc(u.name)}</div><div class="sub mono">${esc(u.username)}</div></div></div></td>
+      <td>${bdg(u.role === 'superadmin' ? 'new' : u.role === 'admin' ? 'info' : 'plain', ROLES[u.role].label, false)}</td>
+      <td class="xs muted">${ROLES[u.role].all ? '全部账户' : `${u.acc} 个账户`}</td>
+      <td>${u.mfa === '已开启' ? bdg('ok','已开启') : bdg('warn','未开启')}</td>
+      <td class="xs muted">${esc(u.last)}<div class="sub mono">${esc(u.ip)}</div></td>
+      <td>${u.enabled ? bdg('ok','启用') : bdg('plain','停用')}</td>
+      <td><div class="acts"><button class="btn sm ghost" onclick="go('user-detail','${u.id}')">详情</button>
+        <button class="btn sm" onclick="demo('已重置 ${esc(u.name)} 的密码')">重置</button></div></td>
+    </tr>`).join('')}</tbody></table></div></div>`)}
+  <div style="margin-top:16px">${facts([
+    ['i-users','账号来源','仅超管可创建；新建后首次登录强制改密。'],
+    ['i-scale','数据范围','运营只能看到「负责且已授权」的账户，越权按 404 处理。'],
+    ['i-shield','MFA 策略','超管与管理员强制 TOTP；运营建议开启，可在系统配置里改为强制。']
+  ])}</div>
+</div>`;
+}
+
+function vUserDetail() {
+  const u = USERS.find(x => x.id === state.id) || USERS[0];
+  const own = ACC.filter(a => a.owner.includes(u.name));
+  return `<div class="view">
+  <a class="back" onclick="go('users')">${ic('i-chev-l')}用户管理</a>
+  ${pg(esc(u.name), `<span class="mono">${esc(u.username)}</span> · ${ROLES[u.role].label} · 创建于 ${esc(u.created)}`,
+    `<button class="btn" onclick="demo('已重置密码，用户下次登录需改密')">重置密码</button>
+     <button class="btn dark" onclick="demo('编辑用户')">编辑</button>`)}
+  <div class="split">
+    <div>
+      ${card('账号信息', '', `<div class="cb">${kv([
+        ['姓名', esc(u.name)],
+        ['用户名', `<span class="mono">${esc(u.username)}</span>`],
+        ['角色', bdg('plain', ROLES[u.role].label, false) + ' <span class="xs faint">' + ROLES[u.role].desc + '</span>'],
+        ['数据范围', ROLES[u.role].all ? '全部账户' : `负责且已授权的 ${own.length} 个账户`],
+        ['多因素认证', u.mfa === '已开启' ? bdg('ok','TOTP 已开启') : bdg('warn','未开启')],
+        ['最近登录', `<span class="mono xs">${esc(u.last)}</span> · <span class="mono xs">${esc(u.ip)}</span>`],
+        ['状态', u.enabled ? bdg('ok','启用') : bdg('plain','停用')]
+      ])}</div>`)}
+      ${card('负责的账户', `${own.length} 个`, `<div class="cb flush"><div class="tw"><table class="t">
+        <thead><tr><th>账户</th><th>状态</th><th class="num">Access 剩余</th><th style="width:70px"></th></tr></thead>
+        <tbody>${own.length ? own.map(a => `<tr>
+          <td><div class="cell">${pfTile(APPS.find(x => x.id === a.appId).pf, 22)}<div><div class="nm">${esc(a.name)}</div></div></div></td>
+          <td>${stBdg(a.status)}</td><td class="num xs">${a.expMin > 0 ? fmtGap(a.expMin) : '—'}</td>
+          <td><div class="acts"><button class="btn sm ghost" onclick="go('account-detail','${a.id}')">详情</button></div></td>
+        </tr>`).join('') : `<tr><td colspan="4">${emptyBox('没有负责的账户', '管理员与超管不直接负责账户。')}</td></tr>`}</tbody>
+      </table></div></div>`)}
+    </div>
+    <div>
+      ${card('权限', '来自角色，不可单独增减', `<div class="cb" style="padding:10px 18px">
+        ${[['账户读取', true], ['账户刷新', u.role !== 'operator'], ['Token 明文读取', u.role === 'superadmin'], ['配置与密钥', u.role === 'superadmin'], ['用户与角色', u.role === 'superadmin']].map(([k, on]) => `
+          <div class="row" style="justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line2)">
+            <span class="sm" style="color:var(--ink2)">${k}</span>${on ? bdg('ok','允许') : bdg('plain','拒绝')}
+          </div>`).join('')}
+      </div>`)}
+      ${card('危险操作', '', `<div class="cb" style="padding:8px 18px">
+        <div class="srow"><div class="l"><h4>停用账号</h4><p>立即失效所有会话</p></div><div class="r"><button class="btn sm" onclick="demo('账号已停用')">停用</button></div></div>
+        <div class="srow"><div class="l"><h4>删除用户</h4><p>历史审计保留，操作人显示为已删除</p></div><div class="r"><button class="btn sm danger" onclick="confirmDanger('删除用户','${esc(u.username)}')">删除</button></div></div>
+      </div>`)}
+    </div>
+  </div>
+</div>`;
+}
+
+/* ============================================================
+   17. 角色与权限
+   ============================================================ */
+function vRoles() {
+  const matrix = [
+    ['accounts.read', '查看账户与到期时间', 1, 1, 1],
+    ['accounts.refresh', '手动/批量刷新', 1, 1, 1],
+    ['accounts.write', '新建、停用、解绑账户', 1, 1, 0],
+    ['tokens.read', '读取明文 Token', 1, 0, 0],
+    ['apps.write', '应用与凭据管理', 1, 1, 0],
+    ['keys.manage', 'API Key 与 MCP 开关', 1, 1, 0],
+    ['audit.read', '审计日志', 1, 1, 0],
+    ['users.manage', '用户与角色', 1, 0, 0],
+    ['system.manage', '系统配置与轮换', 1, 0, 0]
+  ];
+  return `<div class="view">
+  ${pg('角色与权限', '三个内置角色覆盖日常分工；权限以 scope 形式校验，前端隐藏只是体验，后端仍然拒绝。',
+    `<button class="btn" onclick="demo('新建自定义角色')">${ic('i-plus')}自定义角色</button>`)}
+  <div class="grid3">
+    ${Object.entries(ROLES).map(([k, r]) => `
+      <div class="card"><div class="cb">
+        <div class="row" style="justify-content:space-between">
+          <div style="font-size:13.5px;font-weight:560">${r.label}</div>
+          <span class="mono xs faint">${k}</span>
+        </div>
+        <p class="xs muted" style="margin-top:5px;line-height:1.65;min-height:34px">${r.desc}</p>
+        <div class="row" style="margin-top:10px;gap:6px">
+          ${bdg('plain', USERS.filter(u => u.role === k).length + ' 人', false)}
+          ${r.all ? bdg('plain','全部账户',false) : bdg('plain','受限范围',false)}
+        </div>
+        <div class="row" style="margin-top:14px"><button class="btn sm" onclick="demo('编辑 ${r.label} 权限')">编辑权限</button></div>
+      </div></div>`).join('')}
+  </div>
+  ${card('权限矩阵', '后端按 scope 校验', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th>scope</th><th>说明</th><th style="width:130px">超级管理员</th><th style="width:110px">管理员</th><th style="width:90px">运营</th></tr></thead>
+    <tbody>${matrix.map(([s, d, a, b, c]) => `<tr>
+      <td><span class="mono xs">${s}</span></td>
+      <td class="xs muted">${d}</td>
+      <td>${a ? bdg('ok','允许') : bdg('plain','拒绝')}</td>
+      <td>${b ? bdg('ok','允许') : bdg('plain','拒绝')}</td>
+      <td>${c ? bdg('ok','允许') : bdg('plain','拒绝')}</td>
+    </tr>`).join('')}</tbody></table></div></div>`)}
+  <div style="margin-top:16px">${note('','当前登录身份可在右上角切换，用于验证不同角色下菜单与数据范围的差异；越权访问会落到 403 页。')}</div>
+</div>`;
+}
+/* ============================================================
+   18. 系统配置
+   ============================================================ */
+function vSystem() {
+  const tab = state.tab || 'general';
+  const row = (t, d, c) => `<div class="srow"><div class="l"><h4>${t}</h4><p>${d}</p></div><div class="r">${c}</div></div>`;
+  const body = {
+    general: () => card('', '', `<div class="cb" style="padding:6px 18px">
+      ${row('服务地址', '对外访问地址，用于生成授权回调与文档里的示例。', '<input class="input mono" style="width:250px" value="https://auth.local">')}
+      ${row('默认时区', '影响控制台展示；接口一律返回 UTC。', '<select class="sel" style="width:200px"><option>Asia/Shanghai (UTC+8)</option><option>UTC</option></select>')}
+      ${row('默认刷新提前量', '新账户继承此值，平台级配置优先。', '<select class="sel" style="width:130px"><option>120 分钟</option><option>60 分钟</option><option>360 分钟</option></select>')}
+      ${row('列表默认每页', '所有列表页的初始分页大小。', '<select class="sel" style="width:100px"><option>20</option><option>50</option></select>')}
+      ${row('允许运营自助发起授权', '关闭后只有管理员能生成授权链接。', '<button class="switch on" onclick="demo(\'切换开关\')"></button>')}
+    </div>`) + card('危险区域', '', `<div class="cb" style="padding:8px 18px">
+      ${row('清空演示数据', '仅原型环境可用，会重置所有 mock 数据。', '<button class="btn sm danger" onclick="confirmDanger(\'清空演示数据\',\'RESET\')">清空</button>')}
+    </div>`),
+
+    security: () => card('', '', `<div class="cb" style="padding:6px 18px">
+      ${row('会话闲置失效', '无操作超过该时长自动登出。', '<select class="sel" style="width:130px"><option>30 分钟</option><option>15 分钟</option><option>60 分钟</option></select>')}
+      ${row('会话绝对有效期', '登录后强制重新认证的最长时间。', '<select class="sel" style="width:120px"><option>8 小时</option><option>12 小时</option></select>')}
+      ${row('强制 MFA', '关闭时仅超管与管理员强制 TOTP。', '<button class="switch on" onclick="demo(\'切换开关\')"></button>')}
+      ${row('密码策略', '长度、复杂度与弱口令表校验。', '<span class="xs muted">≥ 12 位 · 大小写+数字+符号</span>')}
+      ${row('登录失败锁定', '连续失败达到次数后锁定。', '<span class="xs muted">5 次 / 锁定 15 分钟</span>')}
+      ${row('IP 白名单', '仅允许列表内网段访问控制台。', '<button class="btn sm" onclick="demo(\'编辑 IP 白名单\')">192.168.3.0/24</button>')}
+    </div>`) + `<div style="margin-top:14px">${note('warn','关闭强制 MFA 会降低安全性。生产环境建议保持开启，并对超管单独收紧 IP 白名单。')}</div>`,
+
+    notify: () => card('', '', `<div class="cb" style="padding:6px 18px">
+      ${row('刷新失败告警', '连续 3 次失败后通知负责人与管理员。', '<button class="switch on" onclick="demo(\'切换开关\')"></button>')}
+      ${row('临期提醒', 'Access 到期前 2 小时提醒负责人。', '<button class="switch on" onclick="demo(\'切换开关\')"></button>')}
+      ${row('通知渠道', 'Webhook 与企业微信机器人。', '<span class="row" style="gap:5px">' + bdg('plain','Webhook',false) + bdg('plain','企微',false) + '</span>')}
+      ${row('静默时段', '该时段只记录不推送。', '<span class="xs muted">23:00 – 08:00</span>')}
+      ${row('测试通知', '发送一条测试消息验证配置。', '<button class="btn sm" onclick="toast(\'测试通知已发送\')">发送</button>')}
+    </div>`),
+
+    integ: () => card('', '', `<div class="cb" style="padding:6px 18px">
+      ${row('MCP Server', '关闭后所有 MCP 工具调用被拒绝（REST 不受影响）。', '<button class="switch on" onclick="demo(\'切换开关\')"></button>')}
+      ${row('允许读取明文 Token', '高危：会让 MCP 客户端拿到可用 Token。', '<button class="switch" onclick="demo(\'切换开关\')"></button>')}
+      ${row('Webhook 出口', '刷新事件推送到该地址，带签名。', '<input class="input mono" style="width:250px" value="https://hooks.local/authman">')}
+      ${row('单点登录', '对接企业 IdP，启用后本地密码登录可关闭。', '<button class="btn sm" onclick="demo(\'配置 SSO\')">未配置</button>')}
+    </div>`)
+  }[tab] || (() => '');
+
+  return `<div class="view">
+  ${pg('系统配置', '全局参数影响所有平台与账户。修改立即生效，并记录到审计日志。',
+    `<button class="btn dark" onclick="toast('配置已保存（演示）')">保存修改</button>`)}
+  ${tabs([['general','常规'],['security','安全'],['notify','通知'],['integ','集成']], tab, 'setTab')}
+  <div style="max-width:840px">${body()}</div>
+</div>`;
+}
+
+/* ============================================================
+   19. 数据保留
+   ============================================================ */
+function vRetention() {
+  const stores = [['刷新日志', 52, 90, '#4f4f4f'], ['审计日志', 22, 180, '#818cf8'], ['调用记录', 14, 365, '#f472b6'], ['其他', 6, 30, '#c9c9c9']];
+  const total = stores.reduce((s, x) => s + x[1], 0);
+  return `<div class="view">
+  ${pg('数据保留', '按表设置保留天数，到期由每日 03:00 的清理任务删除。软删除的账户与 Key 在回收站保留 30 天。',
+    `<button class="btn" onclick="toast('清理任务已触发（演示）')">${ic('i-refresh')}立即清理</button>
+     <button class="btn dark" onclick="toast('保留策略已保存（演示）')">保存策略</button>`)}
+  ${sumstrip([['刷新日志', '90 天'], ['审计日志', '180 天'], ['调用记录', '365 天'], ['回收站', '30 天']])}
+  <div class="split">
+    <div>
+      ${card('保留策略', '', `<div class="cb flush"><div class="tw"><table class="t">
+        <thead><tr><th>数据表</th><th>保留天数</th><th class="num">当前行数</th><th class="num">占用</th><th>下次清理</th></tr></thead>
+        <tbody>
+          <tr><td><div class="nm">刷新日志</div><div class="sub">refresh_logs</div></td>
+            <td><select class="sel" style="width:110px"><option>90 天</option><option>30 天</option><option>180 天</option></select></td>
+            <td class="num">218,430</td><td class="num">52 GB</td><td class="xs muted">今天 03:00</td></tr>
+          <tr><td><div class="nm">审计日志</div><div class="sub">audit_logs</div></td>
+            <td><select class="sel" style="width:110px"><option>180 天</option><option>90 天</option><option>365 天</option></select></td>
+            <td class="num">96,210</td><td class="num">22 GB</td><td class="xs muted">今天 03:00</td></tr>
+          <tr><td><div class="nm">调用记录</div><div class="sub">api_calls</div></td>
+            <td><select class="sel" style="width:110px"><option>365 天</option><option>90 天</option></select></td>
+            <td class="num">1,284,006</td><td class="num">14 GB</td><td class="xs muted">今天 03:00</td></tr>
+          <tr><td><div class="nm">回收站</div><div class="sub">recycle_bin</div></td>
+            <td><select class="sel" style="width:110px"><option>30 天</option><option>60 天</option></select></td>
+            <td class="num">4</td><td class="num">&lt; 1 GB</td><td class="xs muted">今天 03:00</td></tr>
+        </tbody></table></div></div>`)}
+      ${card('最近清理记录', '', `<div class="cb flush"><div class="tw"><table class="t">
+        <thead><tr><th style="width:150px">时间</th><th>任务</th><th class="num">删除行数</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr><td class="xs muted num">2026-12-12 03:00</td><td class="xs">刷新日志 · 90 天前</td><td class="num">1,240</td><td>${bdg('ok','成功')}</td></tr>
+          <tr><td class="xs muted num">2026-12-12 03:00</td><td class="xs">审计日志 · 180 天前</td><td class="num">86</td><td>${bdg('ok','成功')}</td></tr>
+          <tr><td class="xs muted num">2026-12-11 03:00</td><td class="xs">回收站 · 超 30 天</td><td class="num">3</td><td>${bdg('ok','成功')}</td></tr>
+          <tr><td class="xs muted num">2026-12-10 03:00</td><td class="xs">刷新日志 · 90 天前</td><td class="num">1,102</td><td>${bdg('warn','部分失败')}</td></tr>
+        </tbody></table></div></div>`)}
+    </div>
+    <div>
+      ${card('存储占用', `合计 ${total} GB`, `<div class="cb">
+        ${stores.map(([n, g, d, c]) => `<div style="margin-bottom:12px">
+          <div class="row" style="justify-content:space-between;margin-bottom:5px">
+            <span class="sm">${n}</span><span class="xs muted num">${g} GB · ${Math.round(g / total * 100)}%</span></div>
+          ${mtrack(Math.round(g / total * 100), c)}
+        </div>`).join('')}
+        <div style="height:1px;background:var(--line2);margin:15px 0 12px"></div>
+        <div class="row" style="justify-content:space-between"><span class="sm muted">磁盘配额</span><span class="sm num">128 GB / 200 GB</span></div>
+        ${meter(64)}
+        <div class="xs faint" style="margin-top:6px">按当前增速，预计 78 天后达到 80% 告警线。</div>
+      </div>`)}
+      ${card('注意事项', '', `<div class="cb" style="padding:14px 18px">${note('warn','缩短保留天数后，历史数据不可恢复。审计日志建议不少于 180 天以满足合规要求。')}</div>`)}
+    </div>
+  </div>
+</div>`;
+}
+
+/* ============================================================
+   20. 密钥轮换
+   ============================================================ */
+function vRotation() {
+  const hist = [
+    ['v3', '2026-12-12 14:02', '王超管', '进行中', '重加密中，已完成 68%'],
+    ['v2', '2026-09-14 02:10', '系统', '完成', '全部数据已用 v2 重加密'],
+    ['v1', '2026-05-02 02:10', '系统', '已归档', '仅用于解密历史快照']
+  ];
+  return `<div class="view">
+  ${pg('密钥轮换', '主密钥用于加密所有平台 Token。轮换采用双密钥并行：新写入用新密钥，旧数据后台渐进重加密。',
+    `<button class="btn" onclick="demo('查看轮换计划')">${ic('i-clock')}计划</button>
+     <button class="btn dark" onclick="confirmDanger('立即轮换主密钥','ROTATE')">${ic('i-refresh')}立即轮换</button>`)}
+  <div class="split">
+    <div>
+      ${card('当前主密钥', '', `<div class="cb">
+        <div class="row" style="gap:14px">
+          <div class="grow">
+            <div class="xs muted">密钥版本</div>
+            <div style="font-size:26px;font-weight:600;letter-spacing:-.03em;margin-top:2px">v3 <span class="xs faint" style="font-weight:400">· AES-256-GCM</span></div>
+            <div class="xs muted" style="margin-top:3px">KMS 托管 · 指纹 <span class="mono">7f2a…c4e1</span></div>
+          </div>
+          <div style="text-align:right">${bdg('warn','轮换中')}<div class="xs faint" style="margin-top:6px">开始于 14:02</div></div>
+        </div>
+        <div style="margin-top:16px">
+          <div class="row" style="justify-content:space-between;margin-bottom:5px">
+            <span class="xs muted">重加密进度</span><span class="xs num strong">68%</span></div>
+          ${meter(68, 'amber')}
+          <div class="xs faint" style="margin-top:5px">已处理 12,940 / 19,020 条 · 预计 22 分钟后完成；期间读写不受影响。</div>
+        </div>
+        <div class="grid2" style="margin-top:16px;gap:10px">
+          <div style="border:1px solid var(--line);border-radius:9px;padding:10px 12px">
+            <div class="xs muted">下次计划轮换</div><div class="strong" style="margin-top:2px">2027-03-12 02:00</div></div>
+          <div style="border:1px solid var(--line);border-radius:9px;padding:10px 12px">
+            <div class="xs muted">轮换周期</div><div class="strong" style="margin-top:2px">每 90 天</div></div>
+        </div>
+      </div>`)}
+      ${card('轮换历史', '', `<div class="cb flush"><div class="tw"><table class="t">
+        <thead><tr><th style="width:70px">版本</th><th style="width:150px">执行时间</th><th>执行人</th><th>状态</th><th>说明</th></tr></thead>
+        <tbody>${hist.map(([v, t, who, s, d]) => `<tr>
+          <td><span class="mono">${v}</span></td><td class="xs muted num">${t}</td><td class="xs">${who}</td>
+          <td>${s === '进行中' ? bdg('warn','进行中') : s === '完成' ? bdg('ok','完成') : bdg('plain','已归档')}</td>
+          <td class="xs muted">${esc(d)}</td></tr>`).join('')}</tbody></table></div></div>`)}
+    </div>
+    <div>
+      ${card('轮换策略', '', `<div class="cb" style="padding:6px 18px">
+        <div class="srow"><div class="l"><h4>周期轮换</h4><p>每 90 天自动执行一次</p></div><div class="r"><button class="switch on" onclick="demo('切换开关')"></button></div></div>
+        <div class="srow"><div class="l"><h4>低峰执行</h4><p>仅在 02:00–04:00 触发</p></div><div class="r"><button class="switch on" onclick="demo('切换开关')"></button></div></div>
+        <div class="srow"><div class="l"><h4>失败告警</h4><p>重加密失败超过 1% 时告警</p></div><div class="r"><button class="switch on" onclick="demo('切换开关')"></button></div></div>
+      </div>`)}
+      ${card('影响范围', '', `<div class="cb" style="padding:14px 18px;font-size:12.5px;color:var(--muted);line-height:1.85">
+        · 平台 Token（account_tokens）<br>
+        · 开发者账号 secret（dev_secrets）<br>
+        · API Key 哈希盐（key_salts）<br>
+        · 备份快照仍用旧密钥，需单独重加密
+      </div>`)}
+      <div style="margin-top:14px">${note('warn','轮换期间不要回滚服务版本：旧版本没有 v3 密钥，会读不出新写入的 Token。')}</div>
+    </div>
+  </div>
+</div>`;
+}
+
+/* ============================================================
+   21. 回收站
+   ============================================================ */
+function vRecycle() {
+  const list = RECYCLE.filter(r => F.rcType === 'all' || r.type === F.rcType);
+  return `<div class="view">
+  ${pg('回收站', '删除的对象保留 30 天，期间可恢复；到期后由清理任务永久删除。恢复会保留原 ID 与关联。',
+    `<button class="btn" onclick="confirmDanger('清空回收站','CLEAR')">${ic('i-trash')}清空</button>`)}
+  <div class="row" style="margin-bottom:12px;gap:10px;flex-wrap:wrap">
+    ${chips([['all','全部'],['应用','应用'],['账户','账户'],['API Key','API Key'],['开发者账号','开发者账号']], F.rcType, v => `setF('rcType','${v}')`)}
+    <div class="sp"></div>
+    <span class="xs faint">${RECYCLE.length} 个对象 · 最早 9 天后清理</span>
+  </div>
+  ${card('', '', `<div class="cb flush"><div class="tw"><table class="t">
+    <thead><tr><th>对象</th><th>类型</th><th style="width:92px">删除人</th><th style="width:150px">删除时间</th><th style="width:150px">依赖处理</th><th class="num" style="width:84px">剩余</th><th style="width:150px"></th></tr></thead>
+    <tbody>${list.length ? list.map(r => `<tr>
+      <td><div class="cell"><span class="tile" style="width:26px;height:26px;background:#f4f4f4;color:#707070">${ic('i-trash')}</span>
+        <div><div class="nm">${esc(r.name)}</div><div class="sub">${esc(r.dep)}</div></div></div></td>
+      <td><span class="pill-code">${r.type}</span></td>
+      <td class="xs muted">${esc(r.del)}</td>
+      <td class="xs muted num">${esc(r.at)}</td>
+      <td class="xs muted"><span class="pill-code">${esc(r.by)}</span></td>
+      <td class="num ${r.left <= 10 ? 'strong' : 'xs muted'}">${r.left} 天</td>
+      <td><div class="acts">
+        <button class="btn sm" onclick="toast('已恢复「${esc(r.name)}」（演示）')">恢复</button>
+        <button class="btn sm ghost" style="color:var(--bad)" onclick="confirmDanger('彻底删除','${esc(r.name)}')">彻底删除</button>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="7">${emptyBox('回收站为空', '删除的应用、账户与 Key 会先进入这里。')}</td></tr>`}</tbody>
+  </table></div></div>`)}
+  <div style="margin-top:16px">${facts([
+    ['i-trash','软删除','删除只标记 deleted_at，关联数据保留，恢复后立即可用。'],
+    ['i-lock','不可恢复','彻底删除会移除密文与索引，不可回滚，需输入名称确认。'],
+    ['i-clock','保留期','30 天固定；超期由每日清理任务删除，审计日志会记录结果。']
+  ])}</div>
+</div>`;
+}
+
+/* ============================================================
+   22. 403 / 404
+   ============================================================ */
+function vDenied(msg) {
+  return `<div class="view"><div class="errpage">
+    <div class="ecode">403</div>
+    <h1>没有访问权限</h1>
+    <p>${msg || '当前角色无权访问该页面。后端会直接拒绝请求，前端的菜单隐藏只是体验优化。'}</p>
+    <div class="b">
+      <button class="btn dark" onclick="go('dashboard')">返回概览</button>
+      <button class="btn" onclick="demo('申请权限：已通知超级管理员')">申请权限</button>
+    </div>
+    <div class="xs faint" style="margin-top:20px">当前身份：${roleLabel()}</div>
+  </div></div>`;
+}
+function vNotFound() {
+  return `<div class="view"><div class="errpage">
+    <div class="ecode">404</div>
+    <h1>页面或对象不存在</h1>
+    <p>可能是链接过期，或该对象不在你的数据范围内。为避免泄露资源是否存在，越权访问同样返回 404。</p>
+    <div class="b">
+      <button class="btn dark" onclick="go('dashboard')">返回概览</button>
+      <button class="btn" onclick="go('accounts')">查看连接账户</button>
+    </div>
+  </div></div>`;
+}
+
+/* ============================================================
+   23. 登录
+   ============================================================ */
+function vLogin() {
+  return `<div class="solo">
+    <div class="brand"><span class="pmark">A</span><b>AuthMan</b><span class="xs faint" style="margin-left:2px">控制台</span></div>
+    <div class="authcard">
+      <h1>登录到 AuthMan</h1>
+      <p class="sub">使用管理员分配的账号登录，不支持自助注册。</p>
+      <div class="body">
+        <div class="field"><label>用户名</label><input class="input" value="admin" placeholder="用户名"></div>
+        <div class="field"><label>密码</label><input class="input" type="password" value="••••••••••" placeholder="密码"></div>
+        <div class="row" style="justify-content:space-between;margin:4px 0 16px">
+          <label class="row xs muted" style="gap:6px;cursor:pointer"><input type="checkbox" checked> 记住此设备</label>
+          <a class="xs lnk" onclick="demo('联系管理员重置密码')">忘记密码？</a>
+        </div>
+        <button class="btn dark block" onclick="doLogin()">登录</button>
+        <div class="divider">或</div>
+        <button class="btn block" onclick="demo('企业 SSO 登录')">${ic('i-lock')}使用企业 SSO 登录</button>
+      </div>
+      <div class="authfoot">登录即表示同意内部《系统使用规范》。<br>连续 5 次失败将锁定 15 分钟。</div>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   24. 授权结果
+   ============================================================ */
+function vResult() {
+  const ok = state.id !== 'fail';
+  const acc = ACC[1];
+  return `<div class="solo">
+    <div class="brand"><span class="pmark">A</span><b>AuthMan</b></div>
+    <div class="rescard">
+      <div class="bigmark ${ok ? 'ok' : 'bad'}">${ic(ok ? 'i-check' : 'i-x')}</div>
+      <h1 style="font-size:21px;font-weight:600;letter-spacing:-.02em;text-align:center">${ok ? '授权成功' : '授权失败'}</h1>
+      <p class="sub" style="text-align:center;margin-top:6px">${ok ? '平台已返回授权码，Token 已加密保存，可以关闭此页面。' : '平台未返回授权码，可能是用户取消或 state 已过期。'}</p>
+      <div class="resk">${kv(ok ? [
+        ['账户', esc(acc.name)],
+        ['平台账号', `<span class="mono">${esc(acc.userId)}</span>`],
+        ['应用', esc(APPS.find(a => a.id === acc.appId).name)],
+        ['到期时间', `<span class="mono">${fmtTime(expAt(acc.expMin))}</span>`],
+        ['授权范围', '<span class="mono xs">' + APPS.find(a => a.id === acc.appId).scope + '</span>']
+      ] : [
+        ['错误码', '<span class="mono">invalid_state</span>'],
+        ['原因', 'state 已使用或超过 30 分钟有效期'],
+        ['请求 ID', '<span class="mono">req_9f2a41c7</span>']
+      ], { kw:84, plain:true })}</div>
+      <div class="row" style="gap:8px;justify-content:center;margin-top:18px">
+        ${ok ? `<button class="btn dark" onclick="go('accounts')">查看账户</button>
+                <button class="btn" onclick="demo('已关闭窗口')">关闭</button>`
+             : `<button class="btn dark" onclick="demo('重新发起授权')">重新授权</button>
+                <button class="btn" onclick="go('dashboard')">返回控制台</button>`}
+      </div>
+      <div class="authfoot" style="margin-top:16px">此页面由服务端渲染，关闭后不会重复提交授权码。</div>
+    </div>
+  </div>`;
+}
+
+/* ============================================================
+   25. 视图注册
+   ============================================================ */
+const VIEWS = {
+  dashboard: vDashboard, me: vMe,
+  accounts: vAccounts, 'account-detail': vAccDetail,
+  apps: vApps, 'app-detail': vAppDetail,
+  platforms: vPlatforms, 'platform-detail': vPfDetail,
+  developers: vDevelopers, 'developer-detail': vDevDetail,
+  templates: vTemplates, 'template-detail': vTplDetail,
+  logs: vLogs, audit: vAudit,
+  apikeys: vApiKeys, 'apikey-detail': vKeyDetail,
+  restapi: vRestApi,
+  users: vUsers, 'user-detail': vUserDetail,
+  roles: vRoles, system: vSystem, retention: vRetention,
+  rotation: vRotation, recycle: vRecycle,
+  denied: () => vDenied(), notfound: vNotFound,
+  login: vLogin, result: vResult
+};
+/* ============================================================
+   26. 外壳：侧栏 / 顶栏
+   ============================================================ */
+function renderSide() {
+  const nav = NAV.filter(i => i.div || canSee(i.k)).map(i => {
+    if (i.div) return `<div class="ndiv"></div>`;
+    const on = state.page === i.k || PARENT[state.page] === i.k;
+    return `<div class="nitem ${on ? 'on' : ''}" onclick="go('${i.k}')" title="${i.l}">
+      ${ic(i.i)}<span class="ell">${i.l}</span>
+      ${i.k === 'accounts' ? '<span class="cnt">10</span>' : ''}
+    </div>`;
+  }).join('');
+
+  const u = me();
+  return `<aside class="side ${state.nav ? 'open' : ''}" id="side">
+    <div class="shead">
+      <div class="proj" onclick="openRoleMenu()" title="切换预览身份">
+        <span class="pmark">A</span>
+        <span class="pname">AuthMan 控制台</span>
+        ${ic('i-chev-d')}
+      </div>
+      <button class="ib" title="隐藏侧栏" onclick="toggleFocus()">${ic('i-panel')}</button>
+    </div>
+    <nav class="nav">${nav}</nav>
+    <div class="nfoot">
+      ${state.promo ? `<div class="promo">
+        <button class="x" onclick="togglePromo()" title="关闭">${ic('i-x')}</button>
+        <h4>2 个账户需要处理</h4>
+        <p>百度 · 备用号 47 分钟后到期；巨量有一笔刷新失败。</p>
+        <button class="btn dark sm" onclick="go('accounts')">去处理</button>
+      </div>` : ''}
+      <div class="who" onclick="openRoleMenu()">
+        <span class="ava">${u.name.slice(0, 1)}</span>
+        <div class="grow" style="min-width:0">
+          <div class="nm ell">${esc(u.name)}</div>
+          <div class="rl ell">${roleLabel()} · 个人账号</div>
+        </div>
+        ${ic('i-more')}
+      </div>
+    </div>
+  </aside>`;
+}
+
+function renderTop() {
+  const cur = TITLE[state.page] || '概览';
+  const p = PARENT[state.page];
+  return `<header class="top">
+    <button class="ib menubtn" onclick="toggleNav()" title="菜单">${ic('i-grid')}</button>
+    ${state.focus ? `<button class="ib" onclick="toggleFocus()" title="显示侧栏">${ic('i-panel')}</button>` : ''}
+    <div class="crumb">
+      <a onclick="go('dashboard')">控制台</a>
+      ${p ? `<span class="sep">/</span><a onclick="go('${p}')">${TITLE[p]}</a>` : ''}
+      <span class="sep">/</span><b>${cur}</b>
+    </div>
+    <div class="sp"></div>
+    <div class="tclock" title="服务端时间（前端按 server_time 校正 offset）">${ic('i-clock')}<span id="sclock">--:--:--</span></div>
+    <button class="ib" title="搜索（⌘K）" onclick="demo('全局搜索')">${ic('i-search')}</button>
+    <button class="ib hide-sm" title="通知" onclick="demo('通知中心')" style="position:relative">${ic('i-bell')}
+      <span class="dot pulse" style="position:absolute;right:7px;top:7px;background:var(--bad);color:var(--bad)"></span></button>
+    ${canSee('system') ? `<a class="tlink hide-sm" onclick="go('system')">${ic('i-lock')}组织设置${ic('i-external')}</a>` : `<a class="tlink hide-sm" onclick="go('restapi')">${ic('i-book')}接入文档${ic('i-external')}</a>`}
+    <div class="tdiv"></div>
+    <button class="tlink rolepill" onclick="openRoleMenu()" title="切换预览身份">${ROLES[state.role].label}${ic('i-chev-d')}</button>
+  </header>`;
+}
+
+const siteFoot = () => `<footer class="foot">
+  <span><b>AuthMan</b> 控制台原型 v1.2</span>
+  <span>对应需求 06 v1.2 · 层级：平台 → 应用 → 账户</span>
+  <span>数据均为 mock，写操作仅弹提示</span>
+  <span class="r">视觉参考 OpenAI Platform Console · 纯前端演示</span>
+</footer>`;
+
+const shell = inner => `<div class="app ${state.focus ? 'focus' : ''}">
+  ${renderSide()}
+  <div class="main">${renderTop()}<main class="content">${inner}${siteFoot()}</main></div>
+  ${state.nav ? `<div class="scrim" onclick="toggleNav()"></div>` : ''}
+</div>`;
+
+function toggleFocus() { state.focus = !state.focus; render(); }
+
+/* 搜索：保持输入焦点与光标位置（整页重绘时） */
+function onSearch(el, k) { F[k] = el.value; state.fk = k; render(); }
+function restoreFocus() {
+  if (!state.fk) return;
+  const el = document.querySelector(`[data-fk="${state.fk}"]`);
+  if (el) { el.focus(); const v = el.value; el.setSelectionRange(v.length, v.length); }
+  state.fk = null;
+}
+
+/* ============================================================
+   27. 渲染
+   ============================================================ */
+let lastSig = '';
+
+function render() {
+  const app = $('#app');
+  /* 只在“换了页面/身份”时播放入场动画；页内更新（页签、排序、筛选、搜索）不重播，
+     并保持滚动位置，避免点击页签时整页跳动 */
+  const sig = [state.logged ? 1 : 0, state.page, state.id || '', state.role].join('|');
+  const samePage = sig === lastSig;
+  const y = window.scrollY;
+  const navEl = document.querySelector('.nav');
+  const navY = navEl ? navEl.scrollTop : 0;   /* 侧栏菜单自身的滚动位置也要保住 */
+  document.documentElement.classList.toggle('no-anim', samePage);
+  lastSig = sig;
+  if (!state.logged || state.page === 'login') { app.innerHTML = vLogin(); return; }
+  if (state.page === 'result') { app.innerHTML = vResult(); tickCd(); return; }
+  if (!canSee(state.page)) {
+    app.innerHTML = shell(vDenied(`「${TITLE[state.page] || state.page}」不对「${roleLabel()}」开放。后端会直接拒绝请求，不是前端隐藏。`));
+    return;
+  }
+  const v = VIEWS[state.page];
+  app.innerHTML = shell(v ? v() : vNotFound());
+  if (navY) { const n2 = document.querySelector('.nav'); if (n2) n2.scrollTop = navY; }
+  if (samePage && y > 0) {
+    void document.body.offsetHeight; /* 先按新 DOM 重排，避免滚动位置被旧高度裁掉 */
+    window.scrollTo(0, y);
+  }
+  tickCd();
+  restoreFocus();
+}
+
+let skipHash = false;
+function go(p, id) {
+  const h = '#/' + p + (id ? '/' + id : '');
+  state.page = p; state.id = id || null; state.tab = null; state.nav = false;
+  /* 先渲染再回顶：旧实现先 scrollTo(0,0) 再等 hashchange 渲染，
+     会先看到「旧页面瞬间弹到顶部」再淡入新页面，视觉上就是跳一下 */
+  if (location.hash === h) {
+    render();
+  } else {
+    skipHash = true;
+    location.hash = h;   /* 仍写入历史，保留前进/后退 */
+    render();
+  }
+  window.scrollTo({ top: 0, left: 0 });
+  pbar();
+}
+function goH(h) { location.hash = '#/' + h; }
+
+function setRole(r) {
+  state.role = r;
+  state.uid = r === 'superadmin' ? 'u1' : r === 'admin' ? 'u5' : 'u2';
+  if (!canSee(state.page)) state.page = 'dashboard';
+  closeModal(); render();
+  toast(`已切换为「${ROLES[r].label}」，菜单与数据范围已同步`);
+}
+function doLogin() { state.logged = true; state.page = 'dashboard'; location.hash = '#/dashboard'; render(); toast('登录成功 · 会话闲置 30 分钟失效'); }
+function logout() { state.logged = false; state.page = 'login'; location.hash = '#/login'; render(); toast('已退出登录', 'warn'); }
+
+function parseHash() {
+  const h = (location.hash || '').replace(/^#\/?/, '');
+  if (!h) { state.page = 'dashboard'; state.id = null; return; }
+  const [p, id] = h.split('/');
+  if (TITLE[p]) { state.page = p; state.id = id || null; }
+  else { state.page = 'notfound'; state.id = null; }
+}
+window.addEventListener('hashchange', () => {
+  if (skipHash) { skipHash = false; return; }   /* go() 已同步渲染过，避免重复重建 */
+  const before = state.page + '/' + (state.id || '');
+  parseHash();
+  if (before === state.page + '/' + (state.id || '')) return;
+  render(); pbar();
+});
+
+/* ============================================================
+   28. 交互反馈（演示）
+   ============================================================ */
+function pbar() {
+  const b = $('#pbar');
+  if (!b) return;
+  b.classList.add('on'); b.style.width = '10%';
+  requestAnimationFrame(() => { b.style.width = '70%'; });
+  setTimeout(() => { b.style.width = '100%'; }, 200);
+  setTimeout(() => { b.classList.remove('on'); b.style.width = '0'; }, 480);
+}
+
+function toast(msg, type) {
+  const w = $('#toast-wrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || '');
+  el.innerHTML = `${ic(type === 'warn' ? 'i-alert' : 'i-check')}<span>${esc(msg)}</span>`;
+  w.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 240); }, 2600);
+}
+function demo(msg) { toast(msg + ' · 演示模式', 'warn'); }
+
+function openModal(title, body, footer, width) {
+  $('#modal-root').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeModal()">
+    <div class="modal" style="${width ? 'width:' + width + 'px' : ''}">
+      <div class="modal-h"><h3>${title}</h3>
+        <button class="close" onclick="closeModal()">${ic('i-x')}</button></div>
+      <div class="modal-b">${body}</div>
+      <div class="modal-f">${footer || `<button class="btn" onclick="closeModal()">关闭</button>`}</div>
+    </div></div>`;
+}
+function closeModal() { const m = $('#modal-root'); if (m) m.innerHTML = ''; }
+
+function confirmDanger(title, name) {
+  const kw = name || 'CONFIRM';
+  openModal(`<span style="color:var(--bad)">${title}</span>`, `
+    <div class="note bad" style="margin-bottom:14px">${ic('i-alert')}
+      <span>此操作不可撤销，会记入审计日志（含操作人与时间）。相关依赖会一并处理。</span></div>
+    <div class="field" style="margin-bottom:0">
+      <label>输入 <span class="pill-code">${esc(kw)}</span> 以确认</label>
+      <input class="input" id="cfm-in" placeholder="${esc(kw)}" oninput="cfmCheck(this,'${esc(kw)}')" autocomplete="off">
+      <div class="hint">输入完全一致后按钮才可点击；本原型不会真正执行。</div>
+    </div>`,
+    `<button class="btn" onclick="closeModal()">取消</button>
+     <button class="btn dark" id="cfm-ok" disabled onclick="closeModal();toast('${esc(title)} · 已提交（演示）','warn')">确认执行</button>`);
+}
+
+function cfmCheck(el, kw) {
+  const ok = el.value.trim() === kw;
+  const b = $('#cfm-ok');
+  if (b) b.disabled = !ok;
+}
+
+function openCreate(what) {
+  openModal(`新建${what}`, `
+    <div class="field"><label>名称 <span class="req">*</span></label><input class="input" placeholder="例如：数据聚合应用"></div>
+    <div class="field"><label>所属平台</label><select class="sel">${Object.values(PF).map(p => `<option>${p.name}</option>`).join('')}</select></div>
+    <div class="field" style="margin-bottom:0"><label>备注</label><input class="input" placeholder="可选，便于团队识别"></div>
+    <div style="margin-top:12px">${note('','创建后会生成对应凭据，敏感值仅在创建成功时展示一次。')}</div>`,
+    `<button class="btn" onclick="closeModal()">取消</button>
+     <button class="btn dark" onclick="closeModal();toast('${what}已创建（演示）')">创建</button>`);
+}
+
+function openPwd() {
+  openModal('修改密码', `
+    <div class="field"><label>当前密码</label><input class="input" type="password" placeholder="需验证原密码"></div>
+    <div class="field"><label>新密码</label><input class="input" type="password" placeholder="至少 12 位">
+      <div class="hint">不得与用户名相同；弱口令表会拦截常见密码。</div></div>
+    <div class="field" style="margin-bottom:0"><label>确认新密码</label><input class="input" type="password" placeholder="再次输入"></div>
+    <div style="margin-top:14px">${note('warn','保存后<b>其他所有设备</b>的会话立即失效，需要重新登录。')}</div>`,
+    `<button class="btn" onclick="closeModal()">取消</button>
+     <button class="btn dark" onclick="closeModal();toast('密码已更新，其他会话已失效')">保存</button>`);
+}
+
+function openRoleMenu() {
+  openModal('切换预览身份', `
+    <div class="xs muted" style="margin-bottom:6px">用于验证不同角色下的菜单、按钮与数据范围差异；生产环境由后端会话决定。</div>
+    ${Object.entries(ROLES).map(([k, r]) => `
+      <div class="lrow" style="padding:11px 2px" onclick="setRole('${k}')">
+        <span class="ava" style="background:${state.role === k ? 'var(--ink)' : '#f0f0f0'};color:${state.role === k ? '#fff' : '#707070'}">${r.short.slice(0,1)}</span>
+        <div class="grow"><div style="font-size:12.5px;font-weight:520">${r.label}</div>
+          <div class="xs faint" style="margin-top:1px">${r.desc}</div></div>
+        ${state.role === k ? bdg('ok','当前') : `<span class="xs faint">切换</span>`}
+      </div>`).join('')}`,
+    `<button class="btn" onclick="closeModal();logout()">${ic('i-logout')}退出登录</button>
+     <button class="btn dark" onclick="closeModal()">完成</button>`);
+}
+
+/* 倒计时：按服务端 offset 校正，避免本机时间漂移 */
+function tickCd() {
+  document.querySelectorAll('.cd[data-cd]').forEach(el => {
+    const base = +el.dataset.cd, t0 = +el.dataset.t;
+    const rem = base - (Date.now() - t0) / 60000;
+    if (rem > 0) el.textContent = fmtGap(rem);
+    else el.textContent = '已过期';
+  });
+}
+setInterval(tickCd, 1000);
+
+/* 顶栏服务端时间（演示：本地 + 41s offset） */
+setInterval(() => {
+  const el = $('#sclock');
+  if (!el) return;
+  const d = new Date(Date.now() + 41000);
+  el.textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}, 1000);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); demo('全局搜索（⌘K）'); }
+});
+
+/* ============================================================
+   29. 启动
+   ============================================================ */
+parseHash();
+render();
+
+</script>
+</body>
+</html>
